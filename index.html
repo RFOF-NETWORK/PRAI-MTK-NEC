@@ -1939,8 +1939,17 @@ PARITÄT:           Android APK v8.0 & Web App 100% SYNCHRON
     // ==========================================
     // MULTI-PARALLEL AUTH & SATORAMY DUAL-SYSTEM
     // ==========================================
-    const MASTER_CREATOR_PHRASE_HASH = hashSecret("vault alpha omega genesis 2026 rfof sovereign guardian");
-    let satoramyPasswordHash = localStorage.getItem('satoramy_pw_hash') || hashSecret("SatoramyAdmin2026!");
+    // The former default password and master phrase were published in this public file and are revoked.
+    // Their hashes are kept only to purge them from browsers that stored them earlier.
+    const REVOKED_SECRET_HASHES = [
+      "6ca8206f756c08d5eda7e4dfc07149f1ed79ee3ee5f1ca69638e9828c23cbed8",
+      "d1c7e8b07bd6b85dc2951f04bac6bdaf98b8fb9cbc4cd67c00487f3b3251ae1a"
+    ];
+    const MASTER_CREATOR_PHRASE_HASH = null;
+    if (REVOKED_SECRET_HASHES.includes(localStorage.getItem('satoramy_pw_hash'))) {
+      localStorage.removeItem('satoramy_pw_hash');
+    }
+    let satoramyPasswordHash = localStorage.getItem('satoramy_pw_hash') || null;
     let authExecutionMode = localStorage.getItem('auth_mode') || "MAIN_REAL";
     let authModalTab = 0;
     let isRegisterTabActive = false;
@@ -1955,6 +1964,11 @@ PARITÄT:           Android APK v8.0 & Web App 100% SYNCHRON
     }
 
     let registeredUsers = JSON.parse(localStorage.getItem('registered_users') || "{}");
+    Object.keys(registeredUsers).forEach(function (k) {
+      if (registeredUsers[k] && REVOKED_SECRET_HASHES.includes(registeredUsers[k].passwordHash)) {
+        registeredUsers[k].passwordHash = null;
+      }
+    });
     if (!registeredUsers['rfof-network'] || !registeredUsers['rfof-network'].passwordHash) {
       registeredUsers['rfof-network'] = {
         username: 'RFOF-NETWORK',
@@ -2281,6 +2295,10 @@ PARITÄT:           Android APK v8.0 & Web App 100% SYNCHRON
       }
 
       // 2. Satoramy / RFOF-NETWORK shared creator password check
+      if ((key === 'satoramy' || key === 'sartoramy' || key === 'rfof-network') && !satoramyPasswordHash) {
+        showToast("Für diesen Creator-Account ist in diesem Browser noch kein Passwort gesetzt. Bitte zuerst unter 'Registrieren' als 'Satoramy' ein eigenes Passwort festlegen.");
+        return;
+      }
       if (key === 'satoramy' || key === 'sartoramy') {
         if (hashedInput === satoramyPasswordHash) {
           failedLoginAttempts = 0;
@@ -2359,6 +2377,10 @@ PARITÄT:           Android APK v8.0 & Web App 100% SYNCHRON
 
       // Special Satoramy creation
       if (key === 'satoramy' || key === 'sartoramy') {
+        if (satoramyPasswordHash) {
+          showToast("Creator-Account 'Satoramy' ist bereits eingerichtet. Bitte über 'Login' anmelden.");
+          return;
+        }
         satoramyPasswordHash = passwordHash;
         localStorage.setItem('satoramy_pw_hash', passwordHash);
         registeredUsers['satoramy'] = {
@@ -3430,7 +3452,7 @@ PARITÄT:           Android APK v8.0 & Web App 100% SYNCHRON
         const isAuthCreator = (currentUser.role === 'ADMIN' || currentUser.username === 'Satoramy') && currentUser.role !== 'GUEST';
         phraseBox.style.display = isAuthCreator ? 'block' : 'none';
         if (phraseText) {
-          phraseText.innerText = isAuthCreator ? "vault alpha omega genesis 2026 rfof sovereign guardian" : "••••••••••••••••••••••••••••••••••••••••••••••••";
+          phraseText.innerText = isAuthCreator ? "Keine Master-Phrase im öffentlichen Code hinterlegt (frühere Phrase widerrufen)." : "••••••••••••••••••••••••••••••••••••••••••••••••";
         }
       }
 
