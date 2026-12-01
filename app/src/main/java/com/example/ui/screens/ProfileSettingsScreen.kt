@@ -38,7 +38,9 @@ import com.example.auth.UserType
 import com.example.crypto.AESEncryption
 import com.example.data.CodeRepository
 import com.example.data.RepositoryManager
+import com.example.data.WalletRepository
 import com.example.model.SovereignLicenseData
+import com.example.ui.components.ManagePhrasePasswordDialog
 import com.example.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -777,6 +779,15 @@ private fun SecurityAndKeysTab(
   onNavigateToWallet: () -> Unit
 ) {
   val context = LocalContext.current
+  val isPhraseLocked by WalletRepository.isPhraseLocked.collectAsState()
+  val hasProtectionPassword by WalletRepository.hasPhraseProtectionPassword.collectAsState()
+  var showPhrasePasswordDialog by remember { mutableStateOf(false) }
+
+  if (showPhrasePasswordDialog) {
+    ManagePhrasePasswordDialog(
+      onDismiss = { showPhrasePasswordDialog = false }
+    )
+  }
 
   LazyColumn(
     modifier = Modifier
@@ -818,7 +829,78 @@ private fun SecurityAndKeysTab(
             Text("Master-Passwort ändern", fontSize = 11.sp)
           }
 
-          Divider()
+          HorizontalDivider()
+
+          // 12-Word Recovery Phrase Password Management
+          Surface(
+            color = if (isPhraseLocked) UrkundeGoldBg else SignalGreenLight,
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, if (isPhraseLocked) UrkundeGold else SignalGreen),
+            modifier = Modifier.fillMaxWidth()
+          ) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+              ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                  Icon(
+                    imageVector = if (isPhraseLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+                    contentDescription = null,
+                    tint = if (isPhraseLocked) UrkundeGoldDark else SignalGreen,
+                    modifier = Modifier.size(16.dp)
+                  )
+                  Spacer(modifier = Modifier.width(6.dp))
+                  Text(
+                    text = "12-Wort Phrasen-Sperre & Schutzpasswort",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    color = BlueprintNavy
+                  )
+                }
+
+                Surface(
+                  color = if (isPhraseLocked) UrkundeGold else SignalGreen,
+                  shape = RoundedCornerShape(4.dp)
+                ) {
+                  Text(
+                    text = if (isPhraseLocked) "GESPERRT" else "ENTSPERRT",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 9.sp,
+                    color = if (isPhraseLocked) BlueprintNavy else Color.White,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                  )
+                }
+              }
+
+              Text(
+                text = if (hasProtectionPassword)
+                  "Schutzpasswort aktiv. Du kannst es jederzeit bearbeiten oder die Phrasen entsperren."
+                else
+                  "Noch kein Phrasen-Passwort vergeben. Erstelle jetzt ein Passwort, um deine Wiederherstellungsphrasen zu schützen.",
+                fontSize = 10.sp,
+                color = TextSecondary
+              )
+
+              Button(
+                onClick = { showPhrasePasswordDialog = true },
+                colors = ButtonDefaults.buttonColors(containerColor = BlueprintNavy),
+                shape = RoundedCornerShape(6.dp),
+                modifier = Modifier.fillMaxWidth()
+              ) {
+                Icon(Icons.Default.Key, contentDescription = null, modifier = Modifier.size(13.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                  text = if (hasProtectionPassword) "Phrasen-Passwort bearbeiten / entsperren" else "Phrasen-Passwort jetzt erstellen",
+                  fontSize = 11.sp,
+                  fontWeight = FontWeight.Bold
+                )
+              }
+            }
+          }
+
+          HorizontalDivider()
 
           Row(
             modifier = Modifier.fillMaxWidth(),

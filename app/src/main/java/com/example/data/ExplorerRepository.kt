@@ -39,6 +39,18 @@ object ExplorerRepository {
     val now = System.currentTimeMillis()
     _globalTransactions.value = listOf(
       WalletTransaction(
+        id = "TX-GENESIS-BTC-SATORAMY",
+        txHash = "0xbc1qkrf5rpr99v9xhqkkml9wtf7d0j7htrjy3v0ysa_GENESIS_LINK_4102919",
+        chain = CryptoChain.BTC,
+        type = TxType.DEPOSIT,
+        amount = 12.85,
+        fromAddress = "0xRFOF_GENESIS_TREASURY_MASTER",
+        toAddress = "bc1qkrf5rpr99v9xhqkkml9wtf7d0j7htrjy3v0ysa",
+        timestamp = now - 6_000,
+        fee = 0.00005,
+        note = "Genesis-Folgeblock #4.102.919: 12.85 BTC Allokation an MetaMask (bc1qkrf5rpr99v9xhqkkml9wtf7d0j7htrjy3v0ysa) • Verknüpft mit ETH (0x554D...b2Cf) & Keeper TON (UQDk...Lli6)"
+      ),
+      WalletTransaction(
         id = "TX-GLB-001",
         txHash = "0x89ab10f2c842398402948209384029384092834092834092834092834092834a",
         chain = CryptoChain.MTK,
@@ -200,14 +212,95 @@ object ExplorerRepository {
     val now = System.currentTimeMillis()
     _recentBlocks.value = listOf(
       BlockchainBlock(
+        height = 4_102_919L,
+        hash = "0xBTC_SATORAMY_bc1qkrf5rpr99v9xhqkkml9wtf7d0j7htrjy3v0ysa_GENESIS_LINK_4102919",
+        chain = CryptoChain.BTC,
+        timestamp = now - 6_000,
+        validatorOrMiner = "Satoramy Genesis Protocol (RFOF-NETWORK Master Anchor)",
+        txCount = 3,
+        sizeKb = 98.4,
+        reward = "12.85 BTC Allokation an MetaMask (bc1qkrf5rpr99v9xhqkkml9wtf7d0j7htrjy3v0ysa) • Verknüpft mit ETH (0x554D...b2Cf) & Keeper TON (UQDk...Lli6)",
+        extensionLicenseHash = SovereignLicenseData.LICENSE_HASH,
+        isLocalUserBlock = false,
+        userOrigin = "Satoramy (Urheber & Admin)"
+      ),
+      BlockchainBlock(
         height = 4_102_918L,
         hash = "0xMTK_984f1a209b7c8e14d2a56c0b91e84a2f8c149e21",
         chain = CryptoChain.MTK,
         timestamp = now - 12_000,
-        validatorOrMiner = "Notariat-Node #1 (RFOF-NETWORK Core)",
+        validatorOrMiner = "Notariat-Node #1 (RFOF-NETWORK Core Frankfurt)",
         txCount = 42,
         sizeKb = 124.8,
-        reward = "Sovereign PoS (0% Inflation)"
+        reward = "Sovereign PoS (0% Inflation)",
+        extensionLicenseHash = SovereignLicenseData.LICENSE_HASH,
+        isLocalUserBlock = false,
+        userOrigin = "Validator Node #1 (Frankfurt)"
+      ),
+      BlockchainBlock(
+        height = 4_102_917L,
+        hash = "EQD_f192847c190823b471a9823b1092847c190823b4_USER_ALICE",
+        chain = CryptoChain.TON,
+        timestamp = now - 18_000,
+        validatorOrMiner = "Community-Nutzer @ton_samurai (UQDk_Ton_Samurai_01)",
+        txCount = 14,
+        sizeKb = 64.2,
+        reward = "2.500 TON Delegiertes Staking in TonWhales Pool",
+        extensionLicenseHash = SovereignLicenseData.LICENSE_HASH,
+        isLocalUserBlock = false,
+        userOrigin = "Community-Nutzer @ton_samurai"
+      ),
+      BlockchainBlock(
+        height = 4_102_916L,
+        hash = "0xBTC_USER_SATOSHI_DEV_bc1q71ef998234a9b8120481209384",
+        chain = CryptoChain.BTC,
+        timestamp = now - 35_000,
+        validatorOrMiner = "Community-Nutzer @satoshi_dev (bc1q71...99ef)",
+        txCount = 7,
+        sizeKb = 82.0,
+        reward = "0.75 BTC Peer-to-Peer Transfer & Atomic Swap",
+        extensionLicenseHash = SovereignLicenseData.LICENSE_HASH,
+        isLocalUserBlock = false,
+        userOrigin = "Community-Nutzer @satoshi_dev"
+      ),
+      BlockchainBlock(
+        height = 4_102_915L,
+        hash = "0xETH_USER_DEFI_QUEEN_0x4a92c817203984201948203948203948",
+        chain = CryptoChain.ETH,
+        timestamp = now - 52_000,
+        validatorOrMiner = "Community-Nutzer @defi_queen (0x4a92...11b0)",
+        txCount = 28,
+        sizeKb = 156.4,
+        reward = "12.4 ETH Uniswap V3 Liquidity Add & Staking",
+        extensionLicenseHash = SovereignLicenseData.LICENSE_HASH,
+        isLocalUserBlock = false,
+        userOrigin = "Community-Nutzer @defi_queen"
+      ),
+      BlockchainBlock(
+        height = 4_102_914L,
+        hash = "0xMTK_USER_KRYPTO_ALEX_0x81c2b04e5f931ac2388c89284de15f",
+        chain = CryptoChain.MTK,
+        timestamp = now - 85_000,
+        validatorOrMiner = "Community-Nutzer @krypto_alex (0x81c2...44f2)",
+        txCount = 19,
+        sizeKb = 91.5,
+        reward = "Urkunden-Notarisierung & XJustiz Eintragung",
+        extensionLicenseHash = SovereignLicenseData.LICENSE_HASH,
+        isLocalUserBlock = false,
+        userOrigin = "Community-Nutzer @krypto_alex"
+      ),
+      BlockchainBlock(
+        height = 4_102_913L,
+        hash = "0xZON_USER_WEB3_JENS_0x554dc4e7023b386793839df1dfd00b13",
+        chain = CryptoChain.ZON,
+        timestamp = now - 110_000,
+        validatorOrMiner = "Community-Nutzer @web3_jens (0x554D...ZON)",
+        txCount = 33,
+        sizeKb = 112.3,
+        reward = "1.500 ZON Dual-Curve Bonding Arbitrage",
+        extensionLicenseHash = SovereignLicenseData.LICENSE_HASH,
+        isLocalUserBlock = false,
+        userOrigin = "Community-Nutzer @web3_jens"
       ),
       BlockchainBlock(
         height = 840_195L,
@@ -217,7 +310,10 @@ object ExplorerRepository {
         validatorOrMiner = "PRAI Autarkie Mining Pool #1",
         txCount = 2841,
         sizeKb = 1420.5,
-        reward = "3.125 BTC"
+        reward = "3.125 BTC Halving Block",
+        extensionLicenseHash = SovereignLicenseData.LICENSE_HASH,
+        isLocalUserBlock = false,
+        userOrigin = "Mining Pool #1 (Autarkie)"
       ),
       BlockchainBlock(
         height = 20_891_452L,
@@ -227,17 +323,23 @@ object ExplorerRepository {
         validatorOrMiner = "Lido / PRAI Validator Cluster #3",
         txCount = 186,
         sizeKb = 210.2,
-        reward = "0.084 ETH (PoS)"
+        reward = "0.084 ETH (PoS)",
+        extensionLicenseHash = SovereignLicenseData.LICENSE_HASH,
+        isLocalUserBlock = false,
+        userOrigin = "PoS Validator Cluster (EVM)"
       ),
       BlockchainBlock(
         height = 41_902_384L,
-        hash = "EQD_f192847c190823b471a9823b1092847c190823b4",
+        hash = "EQD_f192847c190823b471a9823b1092847c190823b4_TONWHALES",
         chain = CryptoChain.TON,
         timestamp = now - 8_000,
         validatorOrMiner = "TonWhales / RFOF Master Validator",
         txCount = 512,
         sizeKb = 88.4,
-        reward = "1.8 TON"
+        reward = "1.8 TON Block Validation",
+        extensionLicenseHash = SovereignLicenseData.LICENSE_HASH,
+        isLocalUserBlock = false,
+        userOrigin = "Master Validator (TON)"
       )
     )
   }
@@ -247,6 +349,29 @@ object ExplorerRepository {
     if (AuthManager.isAdmin) return true
     val user = AuthManager.currentUser.value
     return cert.isUnlockedByDefault || user.unlockedCertificateIds.contains(cert.id)
+  }
+
+  fun getCertificateCoverage(cert: NecCertificate): CertificateCoverageStatus {
+    val currentUser = AuthManager.currentUser.value
+    val isSatoramyOrAdmin = AuthManager.isAdmin ||
+      currentUser.username.equals("Satoramy", ignoreCase = true) ||
+      currentUser.username.equals("RFOF-NETWORK", ignoreCase = true)
+
+    if (isSatoramyOrAdmin) {
+      return CertificateCoverageStatus.SATORAMY_SOVEREIGN
+    }
+
+    if (currentUser.role == com.example.auth.UserRole.GUEST || currentUser.username.isBlank()) {
+      return CertificateCoverageStatus.SYSTEM_SAMPLE_GUEST
+    }
+
+    val userBalances = WalletRepository.assets.value
+    val hasOwnFunds = userBalances.any { it.balance > 0.0 }
+    return if (hasOwnFunds) {
+      CertificateCoverageStatus.USER_BACKED
+    } else {
+      CertificateCoverageStatus.USER_PENDING
+    }
   }
 
   fun transferDocumentCopy(certId: String, recipient: String): String {
@@ -300,6 +425,32 @@ object ExplorerRepository {
 
   fun recordMinedBlock(block: BlockchainBlock) {
     _recentBlocks.value = (listOf(block) + _recentBlocks.value).take(60)
+  }
+
+  fun recordUserLocalBlock(
+    chain: CryptoChain,
+    txCount: Int,
+    rewardDescription: String,
+    username: String,
+    address: String
+  ): BlockchainBlock {
+    val height = (_recentBlocks.value.maxOfOrNull { it.height } ?: 4_102_920L) + 1
+    val hash = "0x" + AESEncryption.sha256("USER_BLOCK:$height:$username:$address:${System.currentTimeMillis()}").take(40)
+    val block = BlockchainBlock(
+      height = height,
+      hash = hash,
+      chain = chain,
+      timestamp = System.currentTimeMillis(),
+      validatorOrMiner = "Nutzer: $username ($address)",
+      txCount = txCount,
+      sizeKb = 42.0 + txCount * 1.5,
+      reward = rewardDescription,
+      extensionLicenseHash = SovereignLicenseData.LICENSE_HASH,
+      isLocalUserBlock = true,
+      userOrigin = "Eigener Block (Nutzer: $username)"
+    )
+    recordMinedBlock(block)
+    return block
   }
 
   fun recordGlobalTransaction(tx: WalletTransaction) {

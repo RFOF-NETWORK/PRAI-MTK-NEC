@@ -43,7 +43,8 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 enum class ExplorerPerspective(val title: String, val subtitle: String, val iconEmoji: String) {
-  USER("Nutzer-Sicht", "Eigene Transaktionen & Globaler Ledger", "👤"),
+  GLOBAL("Global (Netzwerk)", "Blöcke & Transaktionen aller Nutzer & Nodes", "🌐"),
+  USER("Lokal (Mein Profil)", "Eigene Transaktionen, Urkunden & Status", "👤"),
   KI("KI-Sicht (Autonom)", "Flash Loans, Mining & Gebühren-Liquidator", "🤖"),
   ADMIN("Admin-Sicht", "Sovereign Master, Genesis & Escrow Treasury", "👑")
 }
@@ -63,12 +64,12 @@ fun BlockchainExplorerScreen(
   val globalTransactions by ExplorerRepository.globalTransactions.collectAsState()
   val walletTransactions by WalletRepository.transactions.collectAsState()
 
-  var selectedPerspective by remember { mutableStateOf(ExplorerPerspective.USER) }
+  var selectedPerspective by remember { mutableStateOf(ExplorerPerspective.GLOBAL) }
   var showAdminAccessRestrictedDialog by remember { mutableStateOf(false) }
 
   // User perspective sub-tabs
   var selectedUserTab by remember { mutableStateOf(0) }
-  val userTabs = listOf("Profil-Transaktionen", "Globaler Ledger (Blöcke & Tx)", "NEC-Urkunden")
+  val userTabs = listOf("Profil-Transaktionen", "Meine Blöcke (Lokal)", "NEC-Urkunden")
 
   // Modals
   var selectedBlockForDetails by remember { mutableStateOf<BlockchainBlock?>(null) }
@@ -227,7 +228,8 @@ fun BlockchainExplorerScreen(
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
                   text = when (perspective) {
-                    ExplorerPerspective.USER -> "Nutzer"
+                    ExplorerPerspective.GLOBAL -> "Global (Alle)"
+                    ExplorerPerspective.USER -> "Lokal (Ich)"
                     ExplorerPerspective.KI -> "KI (Autonom)"
                     ExplorerPerspective.ADMIN -> "Admin"
                   },
@@ -255,6 +257,16 @@ fun BlockchainExplorerScreen(
     // PERSPECTIVE CONTENT ROUTING
     // -------------------------------------------------------------
     when (selectedPerspective) {
+      ExplorerPerspective.GLOBAL -> {
+        // Global Perspective: View decentralized blocks and transactions of ALL users & nodes
+        GlobalLedgerTab(
+          blocks = recentBlocks,
+          transactions = globalTransactions,
+          onInspectBlock = { selectedBlockForDetails = it },
+          onInspectTx = { selectedTxForDetails = it }
+        )
+      }
+
       ExplorerPerspective.USER -> {
         // User Perspective with sub-tabs
         TabRow(
@@ -285,11 +297,10 @@ fun BlockchainExplorerScreen(
             currentUser = currentUser,
             onInspectTx = { selectedTxForDetails = it }
           )
-          1 -> GlobalLedgerTab(
-            blocks = recentBlocks,
-            transactions = globalTransactions,
+          1 -> UserLocalBlocksTab(
+            blocks = recentBlocks.filter { it.isLocalUserBlock },
             onInspectBlock = { selectedBlockForDetails = it },
-            onInspectTx = { selectedTxForDetails = it }
+            onGoToGlobal = { selectedPerspective = ExplorerPerspective.GLOBAL }
           )
           2 -> NecCertificatesTab(
             certificates = certificates,
@@ -657,7 +668,186 @@ private fun UserProfileTransactionsTab(
 }
 
 // -------------------------------------------------------------
-// GLOBAL LEDGER TAB (ALLE BLÖCKE & ALLE TRANSAKTIONEN)
+// USER LOCAL BLOCKS TAB (EIGENE LOKALE BLÖCKE)
+// -------------------------------------------------------------
+@Composable
+private fun UserLocalBlocksTab(
+  blocks: List<BlockchainBlock>,
+  onInspectBlock: (BlockchainBlock) -> Unit,
+  onGoToGlobal: () -> Unit
+) {
+  val clipboardManager = LocalClipboardManager.current
+  val context = LocalContext.current
+
+  LazyColumn(
+    modifier = Modifier
+      .fillMaxSize()
+      .padding(horizontal = 14.dp, vertical = 10.dp),
+    verticalArrangement = Arrangement.spacedBy(10.dp)
+  ) {
+    item {
+      Surface(
+        color = Slate50,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, BlueprintBorder),
+        modifier = Modifier.fillMaxWidth()
+      ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+          ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Text("👤", fontSize = 16.sp)
+              Spacer(modifier = Modifier.width(6.dp))
+              Text(
+                text = "MEINE LOKALEN BLÖCKE",
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+                color = BlueprintNavy
+              )
+            }
+            Surface(
+              color = SignalGreen.copy(alpha = 0.15f),
+              shape = RoundedCornerShape(4.dp)
+            ) {
+              Text(
+                text = "${blocks.size} BLÖCKE LOKAL",
+                color = SignalGreen,
+                fontWeight = FontWeight.Bold,
+                fontSize = 9.sp,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+              )
+            }
+          }
+          Spacer(modifier = Modifier.height(4.dp))
+          Text(
+            text = "Hier werden Blöcke aufgeführt, die lokal auf Ihrem Gerät durch Aktionen (Einzahlungen, Swaps oder Mining) signiert wurden. Alle Blöcke koexistieren simultan im dezentralen Netzwerk aller Nutzer.",
+            fontSize = 11.sp,
+            color = TextMuted,
+            lineHeight = 15.sp
+          )
+        }
+      }
+    }
+
+    if (blocks.isEmpty()) {
+      item {
+        Card(
+          colors = CardDefaults.cardColors(containerColor = Color.White),
+          border = BorderStroke(1.dp, BlueprintBorder),
+          shape = RoundedCornerShape(10.dp),
+          modifier = Modifier.fillMaxWidth()
+        ) {
+          Column(
+            modifier = Modifier.padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+          ) {
+            Icon(Icons.Default.HourglassEmpty, contentDescription = null, tint = SignalBlue, modifier = Modifier.size(32.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+              text = "Noch keine eigenen lokalen Blöcke signiert",
+              fontWeight = FontWeight.Bold,
+              fontSize = 13.sp,
+              color = BlueprintNavy
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+              text = "Führen Sie eine Wallet-Aktion (Einzahlung, Swap oder Mining) durch, um automatisch Ihren ersten verifizierten Block zu erzeugen.",
+              fontSize = 11.sp,
+              color = TextMuted,
+              textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Button(
+              onClick = onGoToGlobal,
+              colors = ButtonDefaults.buttonColors(containerColor = BlueprintNavy),
+              shape = RoundedCornerShape(6.dp)
+            ) {
+              Icon(Icons.Default.Public, contentDescription = null, modifier = Modifier.size(16.dp))
+              Spacer(modifier = Modifier.width(6.dp))
+              Text("Zu den globalen Blöcken aller Nutzer ➔", fontSize = 11.sp)
+            }
+          }
+        }
+      }
+    } else {
+      items(blocks) { block ->
+        Card(
+          colors = CardDefaults.cardColors(containerColor = Color.White),
+          border = BorderStroke(1.5.dp, SignalGreen),
+          shape = RoundedCornerShape(8.dp),
+          modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onInspectBlock(block) }
+        ) {
+          Column(modifier = Modifier.padding(12.dp)) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(
+                  modifier = Modifier
+                    .size(24.dp)
+                    .background(block.chain.color.copy(alpha = 0.15f), CircleShape),
+                  contentAlignment = Alignment.Center
+                ) {
+                  Text(block.chain.symbol.take(2), fontSize = 9.sp, fontWeight = FontWeight.Black, color = block.chain.color)
+                }
+                Text(
+                  text = "Block #${block.height}",
+                  fontWeight = FontWeight.Bold,
+                  fontSize = 12.sp,
+                  color = BlueprintNavy
+                )
+              }
+
+              Surface(
+                color = SignalGreen.copy(alpha = 0.15f),
+                shape = RoundedCornerShape(4.dp)
+              ) {
+                Text(
+                  text = "MEIN BLOCK (LOKAL) ✅",
+                  color = SignalGreen,
+                  fontSize = 8.sp,
+                  fontWeight = FontWeight.Bold,
+                  modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+              }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+              text = "Hash: ${block.hash}",
+              fontSize = 9.sp,
+              color = TextMuted,
+              fontFamily = FontFamily.Monospace,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
+            Text(
+              text = "Signiert: ${block.validatorOrMiner}",
+              fontSize = 10.sp,
+              color = TextSecondary
+            )
+            Text(
+              text = "Aktion: ${block.reward}",
+              fontSize = 10.sp,
+              color = SignalBlue,
+              fontWeight = FontWeight.SemiBold
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+// -------------------------------------------------------------
+// GLOBAL LEDGER TAB (ALLE BLÖCKE & ALLE TRANSAKTIONEN ALLER NUTZER)
 // -------------------------------------------------------------
 @Composable
 private fun GlobalLedgerTab(
@@ -666,153 +856,430 @@ private fun GlobalLedgerTab(
   onInspectBlock: (BlockchainBlock) -> Unit,
   onInspectTx: (WalletTransaction) -> Unit
 ) {
+  val clipboardManager = LocalClipboardManager.current
+  val context = LocalContext.current
+
   var selectedSubMode by remember { mutableStateOf(0) }
-  val modes = listOf("Global Blöcke (${blocks.size})", "Global Transaktionen (${transactions.size})")
+  var searchQuery by remember { mutableStateOf("") }
+  var selectedChainFilter by remember { mutableStateOf<CryptoChain?>(null) }
+  var selectedOriginFilter by remember { mutableStateOf("ALL") }
+
+  val filteredBlocks = remember(blocks, searchQuery, selectedChainFilter, selectedOriginFilter) {
+    blocks.filter { block ->
+      val matchesChain = selectedChainFilter == null || block.chain == selectedChainFilter
+      val matchesSearch = searchQuery.isBlank() ||
+        block.height.toString().contains(searchQuery, ignoreCase = true) ||
+        block.hash.contains(searchQuery, ignoreCase = true) ||
+        block.validatorOrMiner.contains(searchQuery, ignoreCase = true) ||
+        block.userOrigin.contains(searchQuery, ignoreCase = true) ||
+        block.reward.contains(searchQuery, ignoreCase = true)
+      val matchesOrigin = when (selectedOriginFilter) {
+        "COMMUNITY" -> block.userOrigin.contains("Community", ignoreCase = true)
+        "SATORAMY" -> block.userOrigin.contains("Satoramy", ignoreCase = true)
+        "NODES" -> block.userOrigin.contains("Validator", ignoreCase = true) || block.userOrigin.contains("Mining Pool", ignoreCase = true)
+        "LOCAL" -> block.isLocalUserBlock
+        else -> true
+      }
+      matchesChain && matchesSearch && matchesOrigin
+    }
+  }
+
+  val filteredTransactions = remember(transactions, searchQuery, selectedChainFilter) {
+    transactions.filter { tx ->
+      val matchesChain = selectedChainFilter == null || tx.chain == selectedChainFilter
+      val matchesSearch = searchQuery.isBlank() ||
+        tx.id.contains(searchQuery, ignoreCase = true) ||
+        tx.txHash.contains(searchQuery, ignoreCase = true) ||
+        tx.fromAddress.contains(searchQuery, ignoreCase = true) ||
+        tx.toAddress.contains(searchQuery, ignoreCase = true) ||
+        tx.note.contains(searchQuery, ignoreCase = true)
+      matchesChain && matchesSearch
+    }
+  }
+
+  val modes = listOf("Blöcke aller Nutzer (${filteredBlocks.size})", "Transaktionen aller Nutzer (${filteredTransactions.size})")
 
   Column(modifier = Modifier.fillMaxSize()) {
-    // Mode Switcher
-    Row(
+    // Top Global Banner Card
+    Surface(
+      color = BlueprintNavy,
+      modifier = Modifier.fillMaxWidth()
+    ) {
+      Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("🌐", fontSize = 16.sp)
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+              text = "GLOBALER DEZENTRALER LEDGER",
+              style = MaterialTheme.typography.titleSmall,
+              fontWeight = FontWeight.Black,
+              color = Color.White
+            )
+          }
+          Surface(
+            color = SignalGreen.copy(alpha = 0.2f),
+            shape = RoundedCornerShape(10.dp),
+            border = BorderStroke(1.dp, SignalGreen)
+          ) {
+            Text(
+              text = "LIVE-KONSENSUS ✅",
+              color = SignalGreen,
+              fontSize = 8.sp,
+              fontWeight = FontWeight.Bold,
+              modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+            )
+          }
+        }
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+          text = "Echtzeit-Synchronisation: Enthält alle Blöcke & Transaktionen sämtlicher Nutzer (Satoramy, Community, Nodes & eigene Aktionen).",
+          fontSize = 10.sp,
+          color = Color(0xFFCBD5E1),
+          lineHeight = 13.sp
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Quick stats strip
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+          Column {
+            Text("Gesamt-Blöcke", fontSize = 8.sp, color = TextMuted)
+            Text("${blocks.size}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+          }
+          Column {
+            Text("Global-Tx", fontSize = 8.sp, color = TextMuted)
+            Text("${transactions.size}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = UrkundeGold)
+          }
+          Column {
+            Text("Chains", fontSize = 8.sp, color = TextMuted)
+            Text("BTC • ETH • TON • MTK", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SignalBlue)
+          }
+          Column {
+            Text("Konsensus", fontSize = 8.sp, color = TextMuted)
+            Text("PoS + Fraktal", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SignalGreen)
+          }
+        }
+      }
+    }
+
+    // Search bar
+    Surface(
+      color = Color.White,
       modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = 14.dp, vertical = 8.dp),
-      horizontalArrangement = Arrangement.spacedBy(8.dp)
+        .padding(horizontal = 14.dp, vertical = 6.dp)
+    ) {
+      OutlinedTextField(
+        value = searchQuery,
+        onValueChange = { searchQuery = it },
+        placeholder = { Text("Block #, Hash, Nutzer oder Miner suchen...", fontSize = 11.sp) },
+        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp)) },
+        trailingIcon = {
+          if (searchQuery.isNotEmpty()) {
+            IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(20.dp)) {
+              Icon(Icons.Default.Close, contentDescription = "Löschen", modifier = Modifier.size(14.dp))
+            }
+          }
+        },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp)
+      )
+    }
+
+    // Sub-mode tabs (Blocks vs Transactions)
+    TabRow(
+      selectedTabIndex = selectedSubMode,
+      containerColor = Color.White,
+      contentColor = BlueprintNavy
     ) {
       modes.forEachIndexed { idx, label ->
-        FilterChip(
+        Tab(
           selected = selectedSubMode == idx,
           onClick = { selectedSubMode = idx },
-          label = { Text(label, fontSize = 10.sp) }
+          text = { Text(label, fontSize = 11.sp, fontWeight = if (selectedSubMode == idx) FontWeight.Bold else FontWeight.Normal) }
         )
       }
     }
 
+    // Chain Filter Chips
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .horizontalScroll(rememberScrollState())
+        .padding(horizontal = 14.dp, vertical = 4.dp),
+      horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+      FilterChip(
+        selected = selectedChainFilter == null,
+        onClick = { selectedChainFilter = null },
+        label = { Text("Alle Chains", fontSize = 10.sp) }
+      )
+      CryptoChain.entries.forEach { chain ->
+        FilterChip(
+          selected = selectedChainFilter == chain,
+          onClick = { selectedChainFilter = if (selectedChainFilter == chain) null else chain },
+          label = { Text(chain.symbol, fontSize = 10.sp) }
+        )
+      }
+    }
+
+    // Origin Filter Chips (only when on Blocks mode)
     if (selectedSubMode == 0) {
-      // Blocks List
-      LazyColumn(
+      Row(
         modifier = Modifier
-          .fillMaxSize()
-          .padding(horizontal = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+          .fillMaxWidth()
+          .horizontalScroll(rememberScrollState())
+          .padding(horizontal = 14.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
       ) {
-        items(blocks) { block ->
-          Card(
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            border = BorderStroke(1.dp, BlueprintBorder),
-            shape = RoundedCornerShape(8.dp),
-            modifier = Modifier
-              .fillMaxWidth()
-              .clickable { onInspectBlock(block) }
-          ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-              ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                  Box(
-                    modifier = Modifier
-                      .size(24.dp)
-                      .background(block.chain.color.copy(alpha = 0.15f), CircleShape),
-                    contentAlignment = Alignment.Center
-                  ) {
-                    Text(block.chain.symbol.take(2), fontSize = 9.sp, fontWeight = FontWeight.Black, color = block.chain.color)
+        val origins = listOf(
+          "ALL" to "Alle Ursprünge",
+          "COMMUNITY" to "Community 👥",
+          "SATORAMY" to "Satoramy 🏛️",
+          "NODES" to "Validator-Nodes ⚡",
+          "LOCAL" to "Meine Blöcke (Lokal) 👤"
+        )
+        origins.forEach { (key, label) ->
+          FilterChip(
+            selected = selectedOriginFilter == key,
+            onClick = { selectedOriginFilter = key },
+            label = { Text(label, fontSize = 9.sp) }
+          )
+        }
+      }
+    }
+
+    Spacer(modifier = Modifier.height(4.dp))
+
+    // Content: Blocks List or Transactions List
+    if (selectedSubMode == 0) {
+      if (filteredBlocks.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+          Text("Keine Blöcke für diesen Filter gefunden.", fontSize = 12.sp, color = TextMuted)
+        }
+      } else {
+        LazyColumn(
+          modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 14.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+          items(filteredBlocks) { block ->
+            Card(
+              colors = CardDefaults.cardColors(containerColor = Color.White),
+              border = BorderStroke(
+                if (block.isLocalUserBlock) 1.5.dp else 1.dp,
+                if (block.isLocalUserBlock) SignalGreen else BlueprintBorder
+              ),
+              shape = RoundedCornerShape(8.dp),
+              modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onInspectBlock(block) }
+            ) {
+              Column(modifier = Modifier.padding(12.dp)) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically
+                ) {
+                  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                      modifier = Modifier
+                        .size(24.dp)
+                        .background(block.chain.color.copy(alpha = 0.15f), CircleShape),
+                      contentAlignment = Alignment.Center
+                    ) {
+                      Text(block.chain.symbol.take(2), fontSize = 9.sp, fontWeight = FontWeight.Black, color = block.chain.color)
+                    }
+                    Text(
+                      text = "Block #${block.height}",
+                      fontWeight = FontWeight.Bold,
+                      fontSize = 12.sp,
+                      color = BlueprintNavy
+                    )
                   }
+
+                  // Origin Badge
+                  Surface(
+                    color = when {
+                      block.isLocalUserBlock -> SignalGreen.copy(alpha = 0.15f)
+                      block.userOrigin.contains("Community", ignoreCase = true) -> SignalBlue.copy(alpha = 0.15f)
+                      block.userOrigin.contains("Satoramy", ignoreCase = true) -> UrkundeGoldBg
+                      else -> Color(0xFF8B5CF6).copy(alpha = 0.15f)
+                    },
+                    shape = RoundedCornerShape(4.dp)
+                  ) {
+                    Text(
+                      text = when {
+                        block.isLocalUserBlock -> "MEIN BLOCK (LOKAL) 👤"
+                        block.userOrigin.contains("Community", ignoreCase = true) -> "COMMUNITY-NUTZER 👥"
+                        block.userOrigin.contains("Satoramy", ignoreCase = true) -> "SATORAMY & GENESIS 🏛️"
+                        else -> "VALIDATOR-NODE ⚡"
+                      },
+                      color = when {
+                        block.isLocalUserBlock -> SignalGreen
+                        block.userOrigin.contains("Community", ignoreCase = true) -> SignalBlue
+                        block.userOrigin.contains("Satoramy", ignoreCase = true) -> UrkundeGoldDark
+                        else -> Color(0xFF8B5CF6)
+                      },
+                      fontSize = 8.sp,
+                      fontWeight = FontWeight.Bold,
+                      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                  }
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically
+                ) {
                   Text(
-                    text = "Block #${block.height}",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
-                    color = BlueprintNavy
+                    text = "Hash: ${block.hash}",
+                    fontSize = 9.sp,
+                    color = TextMuted,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                   )
+                  IconButton(
+                    onClick = {
+                      clipboardManager.setText(AnnotatedString(block.hash))
+                      Toast.makeText(context, "Block-Hash kopiert!", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.size(20.dp)
+                  ) {
+                    Icon(Icons.Default.ContentCopy, contentDescription = "Kopieren", modifier = Modifier.size(12.dp), tint = TextMuted)
+                  }
                 }
 
                 Text(
-                  text = "${block.txCount} Tx • ${String.format("%.1f", block.sizeKb)} KB",
+                  text = "Urheber / Miner: ${block.validatorOrMiner}",
                   fontSize = 10.sp,
-                  color = SignalBlue,
+                  color = TextSecondary,
+                  fontWeight = FontWeight.Medium
+                )
+                Text(
+                  text = "Herkunft: ${block.userOrigin} • ${block.txCount} Tx • ${String.format(java.util.Locale.US, "%.1f", block.sizeKb)} KB",
+                  fontSize = 9.sp,
+                  color = SignalBlue
+                )
+                Text(
+                  text = "Liquidiert: ${block.reward}",
+                  fontSize = 9.sp,
+                  color = SignalGreen,
                   fontWeight = FontWeight.Bold
                 )
               }
-
-              Spacer(modifier = Modifier.height(4.dp))
-              Text(
-                text = "Hash: ${block.hash}",
-                fontSize = 9.sp,
-                color = TextMuted,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-              )
-              Text(
-                text = "Miner / Validator: ${block.validatorOrMiner}",
-                fontSize = 10.sp,
-                color = TextSecondary
-              )
-              Text(
-                text = "Liquidiert: ${block.reward}",
-                fontSize = 9.sp,
-                color = SignalGreen,
-                fontWeight = FontWeight.Bold
-              )
             }
+          }
+          item {
+            Spacer(modifier = Modifier.height(16.dp))
           }
         }
       }
     } else {
       // Transactions List
-      LazyColumn(
-        modifier = Modifier
-          .fillMaxSize()
-          .padding(horizontal = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-      ) {
-        items(transactions) { tx ->
-          Card(
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            border = BorderStroke(1.dp, BlueprintBorder),
-            shape = RoundedCornerShape(8.dp),
-            modifier = Modifier
-              .fillMaxWidth()
-              .clickable { onInspectTx(tx) }
-          ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-              ) {
+      if (filteredTransactions.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+          Text("Keine Transaktionen für diesen Filter gefunden.", fontSize = 12.sp, color = TextMuted)
+        }
+      } else {
+        LazyColumn(
+          modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 14.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+          items(filteredTransactions) { tx ->
+            Card(
+              colors = CardDefaults.cardColors(containerColor = Color.White),
+              border = BorderStroke(1.dp, BlueprintBorder),
+              shape = RoundedCornerShape(8.dp),
+              modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onInspectTx(tx) }
+            ) {
+              Column(modifier = Modifier.padding(12.dp)) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically
+                ) {
+                  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                      modifier = Modifier
+                        .size(22.dp)
+                        .background(tx.chain.color.copy(alpha = 0.15f), CircleShape),
+                      contentAlignment = Alignment.Center
+                    ) {
+                      Text(tx.chain.symbol.take(2), fontSize = 8.sp, fontWeight = FontWeight.Bold, color = tx.chain.color)
+                    }
+                    Text(
+                      text = tx.id,
+                      fontWeight = FontWeight.Bold,
+                      fontSize = 11.sp,
+                      color = BlueprintNavy
+                    )
+                  }
+                  Text(
+                    text = "${tx.amount} ${tx.chain.symbol}",
+                    fontWeight = FontWeight.Black,
+                    fontSize = 12.sp,
+                    color = SignalBlue
+                  )
+                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically
+                ) {
+                  Text(
+                    text = "TxHash: ${tx.txHash}",
+                    fontSize = 9.sp,
+                    color = TextMuted,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                  )
+                  IconButton(
+                    onClick = {
+                      clipboardManager.setText(AnnotatedString(tx.txHash))
+                      Toast.makeText(context, "TxHash kopiert!", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.size(20.dp)
+                  ) {
+                    Icon(Icons.Default.ContentCopy, contentDescription = "Kopieren", modifier = Modifier.size(12.dp), tint = TextMuted)
+                  }
+                }
                 Text(
-                  text = tx.id,
-                  fontWeight = FontWeight.Bold,
-                  fontSize = 11.sp,
-                  color = BlueprintNavy
+                  text = "${tx.fromAddress.take(18)}... ➔ ${tx.toAddress.take(18)}...",
+                  fontSize = 9.sp,
+                  color = TextSecondary,
+                  fontFamily = FontFamily.Monospace
                 )
-                Text(
-                  text = "${tx.amount} ${tx.chain.symbol}",
-                  fontWeight = FontWeight.Black,
-                  fontSize = 12.sp,
-                  color = SignalBlue
-                )
-              }
-              Spacer(modifier = Modifier.height(2.dp))
-              Text(
-                text = "TxHash: ${tx.txHash}",
-                fontSize = 9.sp,
-                color = TextMuted,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-              )
-              Text(
-                text = "${tx.fromAddress.take(16)}... ➔ ${tx.toAddress.take(16)}...",
-                fontSize = 9.sp,
-                color = TextSecondary,
-                fontFamily = FontFamily.Monospace
-              )
-              if (tx.note.isNotBlank()) {
-                Text(text = tx.note, fontSize = 9.sp, color = UrkundeGoldDark)
+                if (tx.note.isNotBlank()) {
+                  Text(text = tx.note, fontSize = 9.sp, color = UrkundeGoldDark)
+                }
               }
             }
+          }
+          item {
+            Spacer(modifier = Modifier.height(16.dp))
           }
         }
       }
@@ -961,6 +1428,31 @@ private fun NecCertificatesTab(
             Column(horizontalAlignment = Alignment.End) {
               Text("XJustiz DB Record", fontSize = 9.sp, color = TextMuted)
               Text(cert.databaseRecordId, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = UrkundeGoldDark)
+            }
+          }
+
+          Spacer(modifier = Modifier.height(6.dp))
+
+          val coverage = ExplorerRepository.getCertificateCoverage(cert)
+          Surface(
+            color = if (coverage.isCovered) SignalGreen.copy(alpha = 0.15f) else if (coverage == CertificateCoverageStatus.USER_PENDING) Color(0xFFF59E0B).copy(alpha = 0.15f) else Color(0xFF94A3B8).copy(alpha = 0.15f),
+            shape = RoundedCornerShape(4.dp),
+            border = BorderStroke(1.dp, if (coverage.isCovered) SignalGreen else if (coverage == CertificateCoverageStatus.USER_PENDING) Color(0xFFF59E0B) else Color(0xFF94A3B8)),
+            modifier = Modifier.fillMaxWidth()
+          ) {
+            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+              Text(
+                text = coverage.label,
+                color = if (coverage.isCovered) SignalGreen else if (coverage == CertificateCoverageStatus.USER_PENDING) Color(0xFFB45309) else Color(0xFF475569),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold
+              )
+              Text(
+                text = coverage.explanation,
+                color = TextSecondary,
+                fontSize = 8.sp,
+                lineHeight = 11.sp
+              )
             }
           }
 

@@ -1,45 +1,72 @@
 package org.rfof.shared
 
-import kotlin.math.*
+/**
+ * SupplyController enforcing the 50:50 rule and bit-byte prefix exponential scaling.
+ * Currency starts at 0.0 and cannot fall below zero.
+ * Minting is strictly locked to RFOF-NETWORK and SATORAMY roles.
+ */
+class SupplyController(
+  initialSupply: Double = 0.0,
+  initialPriceUsd: Double = 0.0
+) {
+  var currentSupply: Double = initialSupply
+    private set
 
-class SupplyController(private var baseSupply: Double = 0.0, private var basePrice: Double = 0.0) {
+  var currentPriceUsd: Double = initialPriceUsd
+    private set
 
-    init {
-        if (baseSupply < 0.0) throw IllegalArgumentException("Supply must be >= 0")
-        if (basePrice < 0.0) throw IllegalArgumentException("Price must be >= 0")
+  var roundTrips: Int = 0
+    private set
+
+  // Exponential scaling factor per round-trip: 1.5 (50% increase)
+  private val scalingFactor: Double = 1.5
+
+  /**
+   * Applies n round trips with 50%:50% exponential growth.
+   */
+  fun applyRoundTrips(rounds: Int) {
+    require(rounds >= 0) { "Round trips cannot be negative" }
+    for (i in 0 until rounds) {
+      if (currentSupply == 0.0) currentSupply = 1.0
+      if (currentPriceUsd == 0.0) currentPriceUsd = 1.0
+      currentSupply *= scalingFactor
+      currentPriceUsd *= scalingFactor
+      roundTrips++
     }
+  }
 
-    private var currentSupply = baseSupply
-    private var currentPrice = basePrice
-
-    // Roles allowed to mint
-    private val allowedMinterIds = setOf("RFOF-NETWORK", "SATORAMY")
-
-    fun getSupply(): Double = currentSupply
-    fun getPrice(): Double = currentPrice
-
-    // Apply a number of roundTrips; each round trip applies the 50%:50% exponential increase
-    fun applyRoundTrips(rounds: Int) {
-        if (rounds <= 0) return
-        repeat(rounds) {
-            // supply and price increase by 50% each round (exponential)
-            currentSupply = currentSupply * 1.5
-            currentPrice = currentPrice * 1.5
-            // Guard: supply and price cannot be negative or NaN
-            if (currentSupply.isNaN() || currentPrice.isNaN()) throw IllegalStateException("Numeric overflow")
-        }
+  /**
+   * Mints new supply. Strictly role-gated.
+   */
+  fun mint(role: UserRoleType, amount: Double, memo: String = "") {
+    require(role == UserRoleType.SATORAMY || role == UserRoleType.RFOF_NETWORK) {
+      "SECURITY_VIOLATION: Minting is strictly restricted to SATORAMY or RFOF-NETWORK. Role $role is unauthorized."
     }
+    require(amount > 0.0) { "Mint amount must be positive" }
+    currentSupply += amount
+  }
 
-    fun mint(callerId: String, amount: Double) {
-        if (!allowedMinterIds.contains(callerId)) throw SecurityException("Unauthorized minter: $callerId")
-        if (amount <= 0.0) throw IllegalArgumentException("Amount must be positive")
-        // The system treats every admin issuance as backed by treuhand coverage; we don't model real fiat here.
-        currentSupply += amount
+  /**
+   * Burns supply. Cannot decrease below 0.0.
+   */
+  fun burn(role: UserRoleType, amount: Double) {
+    require(role == UserRoleType.SATORAMY || role == UserRoleType.RFOF_NETWORK) {
+      "SECURITY_VIOLATION: Burning is strictly restricted to SATORAMY or RFOF-NETWORK."
     }
+    require(amount > 0.0) { "Burn amount must be positive" }
+    require(currentSupply >= amount) {
+      "UNDERFLOW_PROTECTION: Cannot burn $amount. Current supply is $currentSupply (cannot drop below 0.0)."
+    }
+    currentSupply -= amount
+  }
 
-    fun burn(callerId: String, amount: Double) {
-        if (!allowedMinterIds.contains(callerId)) throw SecurityException("Unauthorized burner: $callerId")
-        if (amount <= 0.0) throw IllegalArgumentException("Amount must be positive")
-        currentSupply = (currentSupply - amount).coerceAtLeast(0.0)
-    }
+  /**
+   * Registers a deposit or withdrawal fee with 50%:50% Supply / Price adjustment
+   */
+  fun processTransactionFee(feeAmount: Double) {
+    if (feeAmount <= 0.0) return
+    val half = feeAmount / 2.0
+    currentSupply += half
+    currentPriceUsd += half * 0.1
+  }
 }

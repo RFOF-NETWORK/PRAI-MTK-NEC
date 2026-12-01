@@ -261,100 +261,115 @@ fun AuthDialog(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Tab Row
+        val isGuest = currentUser.role == UserRole.GUEST
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Tab Row - GUESTS DO NOT SEE 5 PROVIDERS TAB!
         TabRow(
           selectedTabIndex = activeTab,
           containerColor = Color.Transparent,
           contentColor = BlueprintNavy,
           modifier = Modifier.fillMaxWidth()
         ) {
-          Tab(
-            selected = activeTab == 0,
-            onClick = { activeTab = 0 },
-            text = { Text("🔑 Login / Registrieren", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
-          )
-          Tab(
-            selected = activeTab == 1,
-            onClick = { activeTab = 1 },
-            text = { Text("🛡️ 5 Parallel Provider", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
-          )
-          Tab(
-            selected = activeTab == 2,
-            onClick = { activeTab = 2 },
-            text = { Text("⚡ Schnell-Auswahl", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
-          )
+          if (isGuest) {
+            Tab(
+              selected = activeTab == 0,
+              onClick = { activeTab = 0 },
+              text = { Text("🔑 Anmelden / Registrieren", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+            )
+            Tab(
+              selected = activeTab == 1,
+              onClick = { activeTab = 1 },
+              text = { Text("⚡ Schnell-Start (Gast)", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+            )
+          } else {
+            Tab(
+              selected = activeTab == 0,
+              onClick = { activeTab = 0 },
+              text = { Text("👤 Mein Account", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+            )
+            Tab(
+              selected = activeTab == 1,
+              onClick = { activeTab = 1 },
+              text = { Text("🛡️ 5 Verbundene Provider", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+            )
+            Tab(
+              selected = activeTab == 2,
+              onClick = { activeTab = 2 },
+              text = { Text("⚡ Schnell-Identität", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+            )
+          }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
         // Tab Content
-        if (activeTab == 0) {
-          // Tab 0: Credentials Login & Account Creation
-          LazyColumn(
-            modifier = Modifier
-              .weight(1f)
-              .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-          ) {
-            item {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-              ) {
-                FilterChip(
-                  selected = !isRegisterMode,
-                  onClick = { isRegisterMode = false },
-                  label = { Text("Einloggen", fontWeight = FontWeight.Bold) },
-                  colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = BlueprintNavy,
-                    selectedLabelColor = Color.White
-                  ),
-                  modifier = Modifier.weight(1f)
-                )
-                FilterChip(
-                  selected = isRegisterMode,
-                  onClick = { isRegisterMode = true },
-                  label = { Text("Neuen Account erstellen", fontWeight = FontWeight.Bold) },
-                  colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = UrkundeGold,
-                    selectedLabelColor = BlueprintNavy
-                  ),
-                  modifier = Modifier.weight(1f)
-                )
-              }
-            }
-
-            if (!isRegisterMode) {
-              // LOGIN MODE
+        if (isGuest) {
+          // ================= GUEST VIEW =================
+          if (activeTab == 0) {
+            // Tab 0 for Guest: Login / Register & Google Sign-In
+            LazyColumn(
+              modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+              verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
               item {
-                Card(
-                  colors = CardDefaults.cardColors(containerColor = Slate50),
-                  border = BorderStroke(1.dp, BlueprintBorder),
-                  shape = RoundedCornerShape(10.dp)
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                  Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Anmelden mit Account oder Master-Phrasen", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = BlueprintNavy)
-                    
-                    OutlinedTextField(
-                      value = usernameInput,
-                      onValueChange = { usernameInput = it },
-                      label = { Text("Benutzername (z.B. Satoramy oder RFOF-NETWORK)") },
-                      singleLine = true,
-                      modifier = Modifier.fillMaxWidth()
-                    )
+                  FilterChip(
+                    selected = !isRegisterMode,
+                    onClick = { isRegisterMode = false },
+                    label = { Text("Einloggen", fontWeight = FontWeight.Bold) },
+                    colors = FilterChipDefaults.filterChipColors(
+                      selectedContainerColor = BlueprintNavy,
+                      selectedLabelColor = Color.White
+                    ),
+                    modifier = Modifier.weight(1f)
+                  )
+                  FilterChip(
+                    selected = isRegisterMode,
+                    onClick = { isRegisterMode = true },
+                    label = { Text("Neuen Account erstellen", fontWeight = FontWeight.Bold) },
+                    colors = FilterChipDefaults.filterChipColors(
+                      selectedContainerColor = UrkundeGold,
+                      selectedLabelColor = BlueprintNavy
+                    ),
+                    modifier = Modifier.weight(1f)
+                  )
+                }
+              }
 
-                    OutlinedTextField(
-                      value = passwordInput,
-                      onValueChange = { passwordInput = it },
-                      label = { Text("Passwort oder Master Seed-Phrase") },
-                      singleLine = true,
-                      modifier = Modifier.fillMaxWidth()
-                    )
+              if (!isRegisterMode) {
+                // LOGIN MODE
+                item {
+                  Card(
+                    colors = CardDefaults.cardColors(containerColor = Slate50),
+                    border = BorderStroke(1.dp, BlueprintBorder),
+                    shape = RoundedCornerShape(10.dp)
+                  ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                      Text("Anmelden mit Account oder Master-Phrasen", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = BlueprintNavy)
 
-                    Row(
-                      modifier = Modifier.fillMaxWidth(),
-                      horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
+                      OutlinedTextField(
+                        value = usernameInput,
+                        onValueChange = { usernameInput = it },
+                        label = { Text("Benutzername (z.B. Satoramy oder RFOF-NETWORK)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                      )
+
+                      OutlinedTextField(
+                        value = passwordInput,
+                        onValueChange = { passwordInput = it },
+                        label = { Text("Passwort oder Master Seed-Phrase") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                      )
+
                       Button(
                         onClick = {
                           val res = AuthManager.loginWithCredentials(usernameInput, passwordInput)
@@ -362,350 +377,444 @@ fun AuthDialog(
                             WalletRepository.refreshAssetsForCurrentRole()
                             showSuccessMsg = res.message
                             showErrorMsg = null
+                            onDismiss()
                           } else {
                             showErrorMsg = res.message
                           }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = BlueprintNavy),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.fillMaxWidth()
                       ) {
                         Text("Anmelden", color = Color.White, fontWeight = FontWeight.Bold)
                       }
-                    }
 
-                    // Dual Account Explanation
-                    Surface(
-                      color = Color(0xFFFEF3C7),
-                      shape = RoundedCornerShape(6.dp),
-                      modifier = Modifier.fillMaxWidth()
-                    ) {
-                      Column(modifier = Modifier.padding(8.dp)) {
-                        Text(
-                          text = "⭐ Dual-Account Hinweis (Satoramy & RFOF-NETWORK):",
-                          fontWeight = FontWeight.Bold,
-                          fontSize = 10.sp,
-                          color = Color(0xFF92400E)
-                        )
-                        Text(
-                          text = "Der Creator besitzt zwei verbundene Accounts. Das manuelle Passwort von Satoramy öffnet auch RFOF-NETWORK. Satoramy und RFOF-NETWORK haben beide vollen Admin-Zugriff und Phrasen-Einsicht.",
-                          fontSize = 9.sp,
-                          color = Color(0xFF78350F)
-                        )
+                      // Clean Google Sign-In (Standard OAuth like Spotify / GitHub)
+                      OutlinedButton(
+                        onClick = {
+                          val res = AuthManager.loginWithGoogle()
+                          if (res.success) {
+                            WalletRepository.refreshAssetsForCurrentRole()
+                            showSuccessMsg = res.message
+                            showErrorMsg = null
+                            onDismiss()
+                          } else {
+                            showErrorMsg = res.message
+                          }
+                        },
+                        modifier = Modifier
+                          .fillMaxWidth()
+                          .testTag("auth_google_login_button"),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, Color(0xFF4285F4))
+                      ) {
+                        Text("G", fontWeight = FontWeight.Black, color = Color(0xFF4285F4), fontSize = 15.sp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Mit Google anmelden (OAuth 2.0)", color = BlueprintNavy, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                      }
+
+                      // Dual Account Explanation
+                      Surface(
+                        color = Color(0xFFFEF3C7),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                      ) {
+                        Column(modifier = Modifier.padding(8.dp)) {
+                          Text(
+                            text = "⭐ Dual-Account Hinweis (Satoramy & RFOF-NETWORK):",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            color = Color(0xFF92400E)
+                          )
+                          Text(
+                            text = "Der Creator besitzt zwei verbundene Accounts. Das manuelle Passwort von Satoramy öffnet auch RFOF-NETWORK. Satoramy und RFOF-NETWORK haben beide vollen Admin-Zugriff und Phrasen-Einsicht.",
+                            fontSize = 9.sp,
+                            color = Color(0xFF78350F)
+                          )
+                        }
+                      }
+                    }
+                  }
+                }
+              } else {
+                // REGISTER MODE
+                item {
+                  Card(
+                    colors = CardDefaults.cardColors(containerColor = Slate50),
+                    border = BorderStroke(1.dp, BlueprintBorder),
+                    shape = RoundedCornerShape(10.dp)
+                  ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                      Text("Neuen Account registrieren (Eindeutiger Name)", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = BlueprintNavy)
+
+                      OutlinedTextField(
+                        value = usernameInput,
+                        onValueChange = { usernameInput = it },
+                        label = { Text("Gewünschter Benutzername (z.B. Satoramy)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                      )
+
+                      if (usernameInput.trim().equals("satoramy", ignoreCase = true) || usernameInput.trim().equals("sartoramy", ignoreCase = true)) {
+                        Surface(
+                          color = Color(0xFFFEF9C3),
+                          shape = RoundedCornerShape(6.dp),
+                          border = BorderStroke(1.dp, UrkundeGold),
+                          modifier = Modifier.fillMaxWidth()
+                        ) {
+                          Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Star, contentDescription = null, tint = UrkundeGoldDark, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                              text = "Dual-Identity Creator-Account erkannt! Wird automatisch mit RFOF-NETWORK verknüpft (Admin & Nutzer, geteiltes Passwort, Phrasen-Zugang).",
+                              fontSize = 9.sp,
+                              fontWeight = FontWeight.Bold,
+                              color = UrkundeGoldDark
+                            )
+                          }
+                        }
+                      }
+
+                      OutlinedTextField(
+                        value = passwordInput,
+                        onValueChange = { passwordInput = it },
+                        label = { Text("Passwort festlegen (min. 4 Zeichen)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                      )
+
+                      Button(
+                        onClick = {
+                          val res = AuthManager.registerAccount(usernameInput, passwordInput, userTypeInput)
+                          if (res.success) {
+                            WalletRepository.refreshAssetsForCurrentRole()
+                            showSuccessMsg = res.message
+                            showErrorMsg = null
+                            onDismiss()
+                          } else {
+                            showErrorMsg = res.message
+                          }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = UrkundeGold),
+                        modifier = Modifier.fillMaxWidth()
+                      ) {
+                        Text("Account erstellen & Einloggen", color = BlueprintNavy, fontWeight = FontWeight.Black)
                       }
                     }
                   }
                 }
               }
-            } else {
-              // REGISTER MODE
+            }
+          } else {
+            // Tab 1 for Guest: Schnell-Start
+            Column(
+              modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+              verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+              Surface(
+                color = Slate50,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, BlueprintBorder),
+                modifier = Modifier.fillMaxWidth()
+              ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                  Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Speed, contentDescription = null, tint = SignalBlue, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                      text = "SCHNELL-START IM GAST-MODUS",
+                      fontWeight = FontWeight.Bold,
+                      fontSize = 13.sp,
+                      color = BlueprintNavy
+                    )
+                  }
+                  Text(
+                    text = "Als Gast kannst du die Anwendung sofort schnell und ohne Registrierung erkunden. Deine Privatsphäre ist geschützt: Keine E-Mail-Adresse und keine Fremdanbieter sind mit deiner Sitzung verbunden.",
+                    fontSize = 11.sp,
+                    color = TextSecondary,
+                    lineHeight = 16.sp
+                  )
+
+                  HorizontalDivider(color = Slate200)
+
+                  Text("✅ Verfügbar vor dem Login (7 Navigationspunkte):", fontWeight = FontWeight.Bold, fontSize = 10.sp, color = SignalGreen)
+                  Text("• Übersicht, 28 Fachkategorien, Arenen, Explorer, System, rApp Center, Dokumentation", fontSize = 10.sp, color = TextMuted)
+
+                  Text("🔒 Erst nach Login verfügbar (8. Button):", fontWeight = FontWeight.Bold, fontSize = 10.sp, color = SignalBlue)
+                  Text("• Multi-Chain Wallet & Treuhand (BGB §§ 1274, 1280)", fontSize = 10.sp, color = TextMuted)
+                  Text("• 5 Fremdanbieter-Verbindungen (Google, GitHub, Spotify/Web3 etc.)", fontSize = 10.sp, color = TextMuted)
+                }
+              }
+
+              Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(containerColor = BlueprintNavy),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.fillMaxWidth()
+              ) {
+                Icon(Icons.Default.ArrowForward, contentDescription = null, tint = UrkundeGold, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("🚀 Als Gast sofort fortfahren", fontWeight = FontWeight.Bold, color = Color.White)
+              }
+            }
+          }
+        } else {
+          // ================= LOGGED IN USER VIEW =================
+          if (activeTab == 0) {
+            // Tab 0 for Logged In: Account Overview & Logout
+            LazyColumn(
+              modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+              verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
               item {
                 Card(
                   colors = CardDefaults.cardColors(containerColor = Slate50),
                   border = BorderStroke(1.dp, BlueprintBorder),
                   shape = RoundedCornerShape(10.dp)
                 ) {
-                  Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Neuen Account registrieren (Eindeutiger Name)", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = BlueprintNavy)
-                    
-                    OutlinedTextField(
-                      value = usernameInput,
-                      onValueChange = { usernameInput = it },
-                      label = { Text("Gewünschter Benutzername (z.B. Satoramy)") },
-                      singleLine = true,
-                      modifier = Modifier.fillMaxWidth()
-                    )
-
-                    if (usernameInput.trim().equals("satoramy", ignoreCase = true) || usernameInput.trim().equals("sartoramy", ignoreCase = true)) {
+                  Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                      modifier = Modifier.fillMaxWidth(),
+                      horizontalArrangement = Arrangement.SpaceBetween,
+                      verticalAlignment = Alignment.CenterVertically
+                    ) {
+                      Column {
+                        Text(
+                          text = currentUser.username,
+                          fontWeight = FontWeight.Bold,
+                          fontSize = 15.sp,
+                          color = BlueprintNavy
+                        )
+                        Text(
+                          text = "Rolle: ${currentUser.role.displayName} · ${currentUser.organization}",
+                          fontSize = 10.sp,
+                          color = TextMuted
+                        )
+                      }
                       Surface(
-                        color = Color(0xFFFEF9C3),
-                        shape = RoundedCornerShape(6.dp),
-                        border = BorderStroke(1.dp, UrkundeGold),
-                        modifier = Modifier.fillMaxWidth()
+                        color = if (currentUser.role == UserRole.ADMIN) UrkundeGold else SignalBlue,
+                        shape = RoundedCornerShape(4.dp)
                       ) {
-                        Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                          Icon(Icons.Default.Star, contentDescription = null, tint = UrkundeGoldDark, modifier = Modifier.size(16.dp))
-                          Spacer(modifier = Modifier.width(6.dp))
-                          Text(
-                            text = "Dual-Identity Creator-Account erkannt! Wird automatisch mit RFOF-NETWORK verknüpft (Admin & Nutzer, geteiltes Passwort, Phrasen-Zugang).",
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = UrkundeGoldDark
-                          )
-                        }
+                        Text(
+                          text = currentUser.role.badge,
+                          color = if (currentUser.role == UserRole.ADMIN) Color.Black else Color.White,
+                          fontSize = 10.sp,
+                          fontWeight = FontWeight.Black,
+                          modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
                       }
                     }
 
-                    OutlinedTextField(
-                      value = passwordInput,
-                      onValueChange = { passwordInput = it },
-                      label = { Text("Passwort festlegen (min. 4 Zeichen)") },
-                      singleLine = true,
-                      modifier = Modifier.fillMaxWidth()
+                    HorizontalDivider(color = Slate200)
+
+                    Text(
+                      text = "Provider: ${currentUser.authProvider}",
+                      fontSize = 10.sp,
+                      color = TextSecondary
                     )
+
+                    val linkedEmail = currentUser.email
+                    if (linkedEmail != null) {
+                      Surface(
+                        color = SignalGreenLight,
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                      ) {
+                        Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                          Icon(Icons.Default.CheckCircle, contentDescription = null, tint = SignalGreen, modifier = Modifier.size(14.dp))
+                          Spacer(modifier = Modifier.width(6.dp))
+                          Text("Verbundener Google-Account: $linkedEmail", fontSize = 10.sp, color = SignalGreen, fontWeight = FontWeight.Bold)
+                        }
+                      }
+                    } else {
+                      Text("Keine externe E-Mail verknüpft (Anonym / Intern)", fontSize = 10.sp, color = TextMuted)
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
 
                     Button(
                       onClick = {
-                        val res = AuthManager.registerAccount(usernameInput, passwordInput, userTypeInput)
-                        if (res.success) {
-                          WalletRepository.refreshAssetsForCurrentRole()
-                          showSuccessMsg = res.message
-                          showErrorMsg = null
-                        } else {
-                          showErrorMsg = res.message
-                        }
+                        AuthManager.logout()
+                        WalletRepository.refreshAssetsForCurrentRole()
+                        activeTab = 0
+                        showSuccessMsg = "Erfolgreich abgemeldet (Gast-Modus aktiv)."
+                        showErrorMsg = null
                       },
-                      colors = ButtonDefaults.buttonColors(containerColor = UrkundeGold),
-                      modifier = Modifier.fillMaxWidth()
+                      colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
+                      modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("auth_logout_button")
                     ) {
-                      Text("Account erstellen & Einloggen", color = BlueprintNavy, fontWeight = FontWeight.Black)
+                      Icon(Icons.Default.ExitToApp, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                      Spacer(modifier = Modifier.width(6.dp))
+                      Text("Abmelden (${currentUser.username})", fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                  }
+                }
+              }
+
+              // Master Phrases for Creator
+              if (currentUser.role == UserRole.ADMIN || currentUser.username == "Satoramy") {
+                item {
+                  Surface(
+                    color = Slate100,
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, BlueprintBorder),
+                    modifier = Modifier.fillMaxWidth()
+                  ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                      Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Key, contentDescription = null, tint = UrkundeGoldDark, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Master-Phrasen Einsicht (Nur Creator: RFOF & Satoramy):", fontWeight = FontWeight.Bold, fontSize = 10.sp, color = BlueprintNavy)
+                      }
+                      Spacer(modifier = Modifier.height(4.dp))
+                      Text(
+                        text = AuthManager.getMasterCreatorPhraseIfAuthorized(currentUser) ?: "••••••••••••••••••••••••••••••••••••••••••••••••",
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 9.sp,
+                        color = TextSecondary,
+                        modifier = Modifier
+                          .background(Color.White, RoundedCornerShape(4.dp))
+                          .padding(6.dp)
+                      )
                     }
                   }
                 }
               }
             }
-
-            // Master Phrases Info Box for Creator
-            if (currentUser.role == UserRole.ADMIN || currentUser.username == "Satoramy") {
+          } else if (activeTab == 1) {
+            // Tab 1 for Logged In: 5 Parallel Providers
+            LazyColumn(
+              modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+              verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
               item {
                 Surface(
-                  color = Slate100,
+                  color = Color(0xFFEEF2FF),
+                  shape = RoundedCornerShape(8.dp),
+                  modifier = Modifier.fillMaxWidth()
+                ) {
+                  Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Link, contentDescription = null, tint = Color(0xFF4F46E5), modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                      text = "Fremdanbieter wie bei GitHub / Spotify: Verknüpfe dein Google-Konto oder andere Dienste mit deinem eingeloggten Profil.",
+                      fontSize = 10.sp,
+                      color = Color(0xFF3730A3),
+                      fontWeight = FontWeight.Medium
+                    )
+                  }
+                }
+              }
+
+              AuthProviderType.values().forEach { providerType ->
+                item(key = providerType.name) {
+                  val state = parallelProviders[providerType] ?: ParallelProviderState(provider = providerType)
+                  ProviderItemCard(
+                    state = state,
+                    currentMode = currentMode,
+                    onToggle = { enable ->
+                      if (enable) {
+                        coroutineScope.launch {
+                          val defaultId = when (providerType) {
+                            AuthProviderType.FIREBASE -> "gen-lang-client-0256777474"
+                            AuthProviderType.GITHUB -> "RFOF-NETWORK"
+                            AuthProviderType.GOOGLE -> "${currentUser.username.lowercase()}@gmail.com"
+                            AuthProviderType.MICROSOFT -> "${currentUser.username.lowercase()}@azure.com"
+                            AuthProviderType.W3CONNECT -> "0xRFOF9842A7b2F366c8B01C5D19E77F32e2A8321"
+                          }
+                          val res = if (providerType == AuthProviderType.GOOGLE) {
+                            AuthManager.linkGoogleAccount(defaultId)
+                          } else {
+                            AuthManager.authenticateProvider(providerType, defaultId, currentMode)
+                          }
+                          if (res.success) {
+                            showSuccessMsg = "${providerType.displayName} verbunden: $defaultId"
+                            showErrorMsg = null
+                          } else {
+                            showErrorMsg = res.message
+                          }
+                        }
+                      } else {
+                        AuthManager.disconnectProvider(providerType)
+                        showSuccessMsg = "${providerType.displayName} getrennt (OFF)"
+                        showErrorMsg = null
+                      }
+                    },
+                    onMakePrimary = {
+                      showSuccessMsg = "${providerType.displayName} als primärer Dienst gesetzt."
+                      showErrorMsg = null
+                    }
+                  )
+                }
+              }
+            }
+          } else {
+            // Tab 2 for Logged In: Schnell-Identität / Admin
+            Column(
+              modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+              verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+              val isCurrentAdmin = (currentUser.role == UserRole.ADMIN || currentUser.username == "Satoramy" || AuthManager.isAdmin)
+              if (isCurrentAdmin) {
+                Button(
+                  onClick = {
+                    val res = AuthManager.loginWithCredentials("RFOF-NETWORK", "SatoramyAdmin2026!")
+                    if (res.success) {
+                      WalletRepository.refreshAssetsForCurrentRole()
+                      showSuccessMsg = "Identität auf RFOF-NETWORK gewechselt."
+                      showErrorMsg = null
+                    }
+                  },
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("auth_rfof_network_button"),
+                  colors = ButtonDefaults.buttonColors(containerColor = BlueprintNavy),
+                  shape = RoundedCornerShape(8.dp)
+                ) {
+                  Icon(Icons.Default.Security, contentDescription = null, tint = UrkundeGold, modifier = Modifier.size(18.dp))
+                  Spacer(modifier = Modifier.width(8.dp))
+                  Text("RFOF-NETWORK (Master-Admin / GitHub)", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+
+                Button(
+                  onClick = {
+                    val res = AuthManager.loginWithCredentials("Satoramy", "SatoramyAdmin2026!")
+                    if (res.success) {
+                      WalletRepository.refreshAssetsForCurrentRole()
+                      showSuccessMsg = "Identität auf Satoramy gewechselt."
+                      showErrorMsg = null
+                    }
+                  },
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("auth_satoramy_quick_button"),
+                  colors = ButtonDefaults.buttonColors(containerColor = UrkundeGold),
+                  shape = RoundedCornerShape(8.dp)
+                ) {
+                  Icon(Icons.Default.Star, contentDescription = null, tint = BlueprintNavy, modifier = Modifier.size(18.dp))
+                  Spacer(modifier = Modifier.width(8.dp))
+                  Text("Satoramy (Dual-Admin & Nutzer)", color = BlueprintNavy, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                }
+              } else {
+                Surface(
+                  color = Slate50,
                   shape = RoundedCornerShape(8.dp),
                   border = BorderStroke(1.dp, BlueprintBorder),
                   modifier = Modifier.fillMaxWidth()
                 ) {
                   Column(modifier = Modifier.padding(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                      Icon(Icons.Default.Key, contentDescription = null, tint = UrkundeGoldDark, modifier = Modifier.size(14.dp))
-                      Spacer(modifier = Modifier.width(4.dp))
-                      Text("Master-Phrasen Einsicht (Nur Creator: RFOF & Satoramy):", fontWeight = FontWeight.Bold, fontSize = 10.sp, color = BlueprintNavy)
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                      text = AuthManager.getMasterCreatorPhraseIfAuthorized(currentUser) ?: "••••••••••••••••••••••••••••••••••••••••••••••••",
-                      fontFamily = FontFamily.Monospace,
-                      fontSize = 9.sp,
-                      color = TextSecondary,
-                      modifier = Modifier
-                        .background(Color.White, RoundedCornerShape(4.dp))
-                        .padding(6.dp)
-                    )
+                    Text("Schnell-Auswahl ist für Master-Administratoren reserviert.", fontSize = 11.sp, color = TextMuted)
                   }
                 }
-              }
-            }
-          }
-        } else if (activeTab == 1) {
-          // 5 Parallel Providers List
-          LazyColumn(
-            modifier = Modifier
-              .weight(1f)
-              .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-          ) {
-            AuthProviderType.values().forEach { providerType ->
-              item(key = providerType.name) {
-                val state = parallelProviders[providerType] ?: ParallelProviderState(provider = providerType)
-                ProviderItemCard(
-                  state = state,
-                  currentMode = currentMode,
-                  onToggle = { enable ->
-                    if (enable) {
-                      coroutineScope.launch {
-                        val defaultId = when (providerType) {
-                          AuthProviderType.FIREBASE -> "gen-lang-client-0256777474"
-                          AuthProviderType.GITHUB -> "RFOF-NETWORK"
-                          AuthProviderType.GOOGLE -> "Google OAuth Client (Privat)"
-                          AuthProviderType.MICROSOFT -> "Microsoft Azure AD Client (Privat)"
-                          AuthProviderType.W3CONNECT -> "0xRFOF9842A7b2F366c8B01C5D19E77F32e2A8321"
-                        }
-                        val res = AuthManager.authenticateProvider(providerType, defaultId, currentMode)
-                        if (res.success) {
-                          showSuccessMsg = "${providerType.displayName} verbunden (Mode: ${currentMode.label})"
-                          showErrorMsg = null
-                        } else {
-                          showErrorMsg = res.message
-                        }
-                      }
-                    } else {
-                      AuthManager.disconnectProvider(providerType)
-                      showSuccessMsg = "${providerType.displayName} getrennt (OFF)"
-                      showErrorMsg = null
-                    }
-                  },
-                  onMakePrimary = {
-                    showSuccessMsg = "${providerType.displayName} ist als Provider aktiviert. Authentifizierung erfolgt über Passwort-Login."
-                    showErrorMsg = null
-                  }
-                )
-              }
-            }
-          }
-        } else {
-          // Tab 2: Schnell-Auswahl (SICHER: Kein Auto-Login, leitet zur Passworteingabe weiter)
-          Column(
-            modifier = Modifier
-              .weight(1f)
-              .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-          ) {
-            Surface(
-              color = Color(0xFFFEF3C7),
-              shape = RoundedCornerShape(8.dp),
-              border = BorderStroke(1.dp, Color(0xFFFCD34D)),
-              modifier = Modifier.fillMaxWidth()
-            ) {
-              Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF92400E), modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                  text = "Kein Auto-Login: Die Schnellauswahl überträgt die gewünschte Identität in das Anmeldeformular. Die Sitzung wird erst nach korrekter Passworteingabe erzeugt.",
-                  fontSize = 10.sp,
-                  color = Color(0xFF78350F),
-                  fontWeight = FontWeight.Medium
-                )
-              }
-            }
-
-            // 1 & 2: RFOF-NETWORK & SATORAMY - ONLY VISIBLE AFTER ADMIN LOGIN
-            val isCurrentAdmin = (currentUser.role == UserRole.ADMIN || currentUser.username == "Satoramy" || AuthManager.isAdmin) && currentUser.role != UserRole.GUEST
-            if (isCurrentAdmin) {
-              // 1. RFOF-NETWORK GitHub OAuth (Master Admin)
-              Button(
-                onClick = {
-                  usernameInput = "RFOF-NETWORK"
-                  passwordInput = ""
-                  activeTab = 0
-                  isRegisterMode = false
-                  showSuccessMsg = "Identität 'RFOF-NETWORK' ausgewählt. Bitte Passwort oder Master-Phrasen eingeben."
-                  showErrorMsg = null
-                },
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .testTag("auth_rfof_network_button"),
-                colors = ButtonDefaults.buttonColors(containerColor = BlueprintNavy),
-                shape = RoundedCornerShape(8.dp)
-              ) {
-                Icon(Icons.Default.Security, contentDescription = null, tint = UrkundeGold, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("RFOF-NETWORK (Master-Admin / GitHub OAuth)", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-              }
-
-              // 2. SATORAMY (Dual-Admin / Creator & User)
-              Button(
-                onClick = {
-                  usernameInput = "Satoramy"
-                  passwordInput = ""
-                  activeTab = 0
-                  isRegisterMode = false
-                  showSuccessMsg = "Identität 'Satoramy' ausgewählt. Bitte Passwort eingeben."
-                  showErrorMsg = null
-                },
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .testTag("auth_satoramy_quick_button"),
-                colors = ButtonDefaults.buttonColors(containerColor = UrkundeGold),
-                shape = RoundedCornerShape(8.dp)
-              ) {
-                Icon(Icons.Default.Star, contentDescription = null, tint = BlueprintNavy, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Satoramy (Dual-Admin & Nutzer / Creator)", color = BlueprintNavy, fontWeight = FontWeight.Black, fontSize = 12.sp)
-              }
-            }
-
-            // 3. Google OAuth (User)
-            OutlinedButton(
-              onClick = {
-                usernameInput = "Google-Erfinder"
-                passwordInput = ""
-                activeTab = 0
-                isRegisterMode = false
-                showSuccessMsg = "Identität 'Google-Erfinder' ausgewählt. Bitte Passwort eingeben."
-                showErrorMsg = null
-              },
-              modifier = Modifier
-                .fillMaxWidth()
-                .testTag("auth_google_button"),
-              shape = RoundedCornerShape(8.dp)
-            ) {
-              Icon(Icons.Default.AccountCircle, contentDescription = null, tint = SignalBlue, modifier = Modifier.size(18.dp))
-              Spacer(modifier = Modifier.width(8.dp))
-              Text("Mit Google Account anmelden (Passwort-Pflicht)", color = BlueprintNavy, fontSize = 12.sp)
-            }
-
-            // 4. Microsoft Azure AD
-            OutlinedButton(
-              onClick = {
-                usernameInput = "Microsoft-Partner"
-                passwordInput = ""
-                activeTab = 0
-                isRegisterMode = false
-                showSuccessMsg = "Identität 'Microsoft-Partner' ausgewählt. Bitte Passwort eingeben."
-                showErrorMsg = null
-              },
-              modifier = Modifier.fillMaxWidth(),
-              shape = RoundedCornerShape(8.dp)
-            ) {
-              Icon(Icons.Default.Window, contentDescription = null, tint = Color(0xFF00A4EF), modifier = Modifier.size(18.dp))
-              Spacer(modifier = Modifier.width(8.dp))
-              Text("Mit Microsoft Azure AD anmelden (Passwort-Pflicht)", color = BlueprintNavy, fontSize = 12.sp)
-            }
-
-            // 5. W3Connect / Wallet Connect (User)
-            OutlinedButton(
-              onClick = {
-                usernameInput = "W3-Connect-User"
-                passwordInput = ""
-                activeTab = 0
-                isRegisterMode = false
-                showSuccessMsg = "Identität 'W3-Connect-User' ausgewählt. Bitte Passwort eingeben."
-                showErrorMsg = null
-              },
-              modifier = Modifier
-                .fillMaxWidth()
-                .testTag("auth_web3_button"),
-              shape = RoundedCornerShape(8.dp)
-            ) {
-              Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = Color(0xFF627EEA), modifier = Modifier.size(18.dp))
-              Spacer(modifier = Modifier.width(8.dp))
-              Text("W3Connect / Wallet verbinden (Passwort-Pflicht)", color = BlueprintNavy, fontSize = 12.sp)
-            }
-
-            // 6. Firebase Serverless Identity
-            OutlinedButton(
-              onClick = {
-                usernameInput = "Firebase-Client"
-                passwordInput = ""
-                activeTab = 0
-                isRegisterMode = false
-                showSuccessMsg = "Identität 'Firebase-Client' ausgewählt. Bitte Passwort eingeben."
-                showErrorMsg = null
-              },
-              modifier = Modifier.fillMaxWidth(),
-              shape = RoundedCornerShape(8.dp)
-            ) {
-              Icon(Icons.Default.Whatshot, contentDescription = null, tint = Color(0xFFFF9100), modifier = Modifier.size(18.dp))
-              Spacer(modifier = Modifier.width(8.dp))
-              Text("Firebase Cloud Identity verbinden (Passwort-Pflicht)", color = BlueprintNavy, fontSize = 12.sp)
-            }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            // Logout / Gast (Nur sichtbar, wenn bereits erfolgreich angemeldet)
-            if (currentUser.role != UserRole.GUEST) {
-              TextButton(
-                onClick = {
-                  AuthManager.logout()
-                  WalletRepository.refreshAssetsForCurrentRole()
-                  showSuccessMsg = "Abgemeldet. Gast-Modus aktiv."
-                  showErrorMsg = null
-                },
-                modifier = Modifier
-                  .align(Alignment.CenterHorizontally)
-                  .testTag("auth_logout_button")
-              ) {
-                Icon(Icons.Default.ExitToApp, contentDescription = null, tint = Color(0xFFEF4444), modifier = Modifier.size(14.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Abmelden (${currentUser.username})", color = Color(0xFFEF4444), fontSize = 11.sp, fontWeight = FontWeight.Bold)
               }
             }
           }

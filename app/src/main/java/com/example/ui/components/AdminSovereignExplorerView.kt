@@ -255,6 +255,192 @@ fun AdminSovereignExplorerView(
       }
     }
 
+    // Fest codierter Genesis-Folgeblock #4.102.919 (Satoramy Multi-Chain Allokation)
+    item {
+      Card(
+        colors = CardDefaults.cardColors(containerColor = BlueprintNavy),
+        border = BorderStroke(1.5.dp, UrkundeGold),
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.fillMaxWidth()
+      ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+          ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Box(
+                modifier = Modifier
+                  .size(8.dp)
+                  .background(SignalGreen, CircleShape)
+              )
+              Spacer(modifier = Modifier.width(6.dp))
+              Text(
+                text = "GENESIS-FOLGEBLOCK #4.102.919",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Black,
+                color = Color.White
+              )
+            }
+            Surface(
+              color = SignalGreen.copy(alpha = 0.2f),
+              shape = RoundedCornerShape(10.dp),
+              border = BorderStroke(1.dp, SignalGreen)
+            ) {
+              Text(
+                text = "FEST CODIERT ✅",
+                color = SignalGreen,
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+              )
+            }
+          }
+
+          Spacer(modifier = Modifier.height(4.dp))
+          Text(
+            text = "Permanente On-Chain-Allokation der 12.85 BTC aus Satoramys RFOF-NETWORK Wallet an MetaMask, gekoppelt mit verifizierten ETH- und Keeper-TON-Adressen.",
+            fontSize = 10.sp,
+            color = Color(0xFFCBD5E1),
+            lineHeight = 14.sp
+          )
+
+          Spacer(modifier = Modifier.height(10.dp))
+
+          // 1. MetaMask BTC Address (12.85 BTC)
+          Surface(
+            color = Color(0xFF0F172A),
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, Color(0xFFF7931A).copy(alpha = 0.6f)),
+            modifier = Modifier.fillMaxWidth()
+          ) {
+            Column(modifier = Modifier.padding(10.dp)) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+              ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                  Text("🟠 MetaMask BTC Adresse", fontWeight = FontWeight.Bold, fontSize = 10.sp, color = Color(0xFFF7931A))
+                  Spacer(modifier = Modifier.width(6.dp))
+                  Surface(color = Color(0xFFF7931A).copy(alpha = 0.2f), shape = RoundedCornerShape(4.dp)) {
+                    Text("12.85 BTC ERHALTEN", color = Color(0xFFF7931A), fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
+                  }
+                }
+                IconButton(
+                  onClick = {
+                    clipboardManager.setText(AnnotatedString(com.example.data.WalletRepository.SATORAMY_METAMASK_BTC))
+                    Toast.makeText(context, "MetaMask BTC Adresse kopiert!", Toast.LENGTH_SHORT).show()
+                  },
+                  modifier = Modifier.size(24.dp)
+                ) {
+                  Icon(Icons.Default.ContentCopy, contentDescription = "Kopieren", tint = Color.White, modifier = Modifier.size(13.dp))
+                }
+              }
+              Text(
+                text = com.example.data.WalletRepository.SATORAMY_METAMASK_BTC,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 9.sp,
+                color = Color.White,
+                fontWeight = FontWeight.Medium
+              )
+            }
+          }
+
+          Spacer(modifier = Modifier.height(6.dp))
+
+          // 2. MetaMask ETH Address
+          Surface(
+            color = Color(0xFF0F172A),
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, Color(0xFF627EEA).copy(alpha = 0.6f)),
+            modifier = Modifier.fillMaxWidth()
+          ) {
+            Column(modifier = Modifier.padding(10.dp)) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+              ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                  Text("🔷 MetaMask ETH Adresse", fontWeight = FontWeight.Bold, fontSize = 10.sp, color = Color(0xFF627EEA))
+                  Spacer(modifier = Modifier.width(6.dp))
+                  Surface(color = Color(0xFF627EEA).copy(alpha = 0.2f), shape = RoundedCornerShape(4.dp)) {
+                    Text("84.2 ETH VERKNÜPFT", color = Color(0xFF627EEA), fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
+                  }
+                }
+                IconButton(
+                  onClick = {
+                    clipboardManager.setText(AnnotatedString(com.example.data.WalletRepository.SATORAMY_METAMASK_ETH))
+                    Toast.makeText(context, "MetaMask ETH Adresse kopiert!", Toast.LENGTH_SHORT).show()
+                  },
+                  modifier = Modifier.size(24.dp)
+                ) {
+                  Icon(Icons.Default.ContentCopy, contentDescription = "Kopieren", tint = Color.White, modifier = Modifier.size(13.dp))
+                }
+              }
+              Text(
+                text = com.example.data.WalletRepository.SATORAMY_METAMASK_ETH,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 9.sp,
+                color = Color.White,
+                fontWeight = FontWeight.Medium
+              )
+            }
+          }
+
+          Spacer(modifier = Modifier.height(6.dp))
+
+          // 3. Keeper TON Address (ausdrücklich von Keeper, nicht MetaMask)
+          Surface(
+            color = Color(0xFF0F172A),
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, Color(0xFF0098EA).copy(alpha = 0.6f)),
+            modifier = Modifier.fillMaxWidth()
+          ) {
+            Column(modifier = Modifier.padding(10.dp)) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+              ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                  Text("💎 Keeper TON Adresse (Keeper-Wallet)", fontWeight = FontWeight.Bold, fontSize = 10.sp, color = Color(0xFF0098EA))
+                  Spacer(modifier = Modifier.width(6.dp))
+                  Surface(color = Color(0xFF0098EA).copy(alpha = 0.2f), shape = RoundedCornerShape(4.dp)) {
+                    Text("15.800 TON", color = Color(0xFF0098EA), fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
+                  }
+                }
+                IconButton(
+                  onClick = {
+                    clipboardManager.setText(AnnotatedString(com.example.data.WalletRepository.SATORAMY_KEEPER_TON))
+                    Toast.makeText(context, "Keeper TON Adresse kopiert!", Toast.LENGTH_SHORT).show()
+                  },
+                  modifier = Modifier.size(24.dp)
+                ) {
+                  Icon(Icons.Default.ContentCopy, contentDescription = "Kopieren", tint = Color.White, modifier = Modifier.size(13.dp))
+                }
+              }
+              Text(
+                text = com.example.data.WalletRepository.SATORAMY_KEEPER_TON,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 9.sp,
+                color = Color.White,
+                fontWeight = FontWeight.Medium
+              )
+              Text(
+                text = "Hinweis: Diese Adresse ist von Keeper (nicht MetaMask).",
+                fontSize = 8.sp,
+                color = Color(0xFF94A3B8),
+                modifier = Modifier.padding(top = 2.dp)
+              )
+            }
+          }
+        }
+      }
+    }
+
     // Flash Loan & KI-Governance Settings
     item {
       Card(

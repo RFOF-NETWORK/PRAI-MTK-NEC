@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -23,6 +24,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -340,11 +343,13 @@ fun MainAppContent() {
             }
           }
 
-          IconButton(
-            onClick = { showTradingOverlay = true },
-            modifier = Modifier.testTag("top_trading_button")
-          ) {
-            Icon(Icons.Default.SwapHoriz, contentDescription = "Trading & Swap", tint = UrkundeGold)
+          if (currentUser.role != UserRole.GUEST) {
+            IconButton(
+              onClick = { showTradingOverlay = true },
+              modifier = Modifier.testTag("top_trading_button")
+            ) {
+              Icon(Icons.Default.SwapHoriz, contentDescription = "Trading & Swap", tint = UrkundeGold)
+            }
           }
 
           IconButton(
@@ -490,7 +495,14 @@ fun MainAppContent() {
           onNavigateToProfile = { navigateTo(Screen.PROFILE) },
           onNavigateToWebPortal = { navigateTo(Screen.WEB_PORTAL) },
           onNavigateToRAppCenter = { navigateTo(Screen.RAPP_CENTER) },
-          onOpenTrading = { showTradingOverlay = true },
+          onOpenTrading = {
+            if (currentUser.role == UserRole.GUEST) {
+              showAuthDialog = true
+              Toast.makeText(context, "Anmeldung erforderlich: Trading, Swap & Wallet sind erst nach erfolgreicher Authentifizierung verfügbar.", Toast.LENGTH_SHORT).show()
+            } else {
+              showTradingOverlay = true
+            }
+          },
           onOpenAuth = { showAuthDialog = true }
         )
 

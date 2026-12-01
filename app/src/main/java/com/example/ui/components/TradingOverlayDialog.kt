@@ -78,6 +78,51 @@ fun TradingOverlayDialog(
   val genesisFromAsset = assets.getOrNull(genesisFromIndex) ?: assets.firstOrNull()
   val genesisToAsset = assets.getOrNull(genesisToIndex) ?: assets.getOrNull(1) ?: genesisFromAsset
 
+  if (currentUser.role == com.example.auth.UserRole.GUEST) {
+    Dialog(onDismissRequest = onDismiss) {
+      Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(16.dp)
+          .testTag("trading_overlay_guest_locked")
+      ) {
+        Column(
+          modifier = Modifier.padding(20.dp),
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+          Icon(
+            Icons.Default.Lock,
+            contentDescription = "Gesperrt",
+            tint = UrkundeGold,
+            modifier = Modifier.size(48.dp)
+          )
+          Text(
+            "Handel & Swaps nur nach Anmeldung",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = BlueprintNavy
+          )
+          Text(
+            "Multi-Chain Swaps, Einzahlungen und Auszahlungen (BTC, ETH, TON, MTK) erfordern ein angemeldetes Benutzerkonto.",
+            style = MaterialTheme.typography.bodySmall,
+            color = Color.Gray
+          )
+          Button(
+            onClick = onDismiss,
+            colors = ButtonDefaults.buttonColors(containerColor = BlueprintNavy),
+            modifier = Modifier.fillMaxWidth()
+          ) {
+            Text("Verstanden", color = Color.White)
+          }
+        }
+      }
+    }
+    return
+  }
+
   Dialog(onDismissRequest = onDismiss) {
     Surface(
       shape = RoundedCornerShape(16.dp),

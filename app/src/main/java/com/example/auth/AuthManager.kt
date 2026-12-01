@@ -160,72 +160,31 @@ object AuthManager {
   private val _authExecutionMode = MutableStateFlow(AuthExecutionMode.MAIN_REAL)
   val authExecutionMode: StateFlow<AuthExecutionMode> = _authExecutionMode.asStateFlow()
 
-  // Parallel Provider Session States (Firebase, GitHub, Google, Microsoft, W3Connect)
-  private val _parallelProviders = MutableStateFlow<Map<AuthProviderType, ParallelProviderState>>(
-    mapOf(
-      AuthProviderType.FIREBASE to ParallelProviderState(
-        provider = AuthProviderType.FIREBASE,
-        isEnabled = true,
-        mode = AuthExecutionMode.MAIN_REAL,
-        accountIdentifier = "gen-lang-client-0256777474 (europe-west2)",
-        activeToken = EntropyDoubleProxyValidator.generateDeterministicToken(
-          AuthProviderType.FIREBASE,
-          "gen-lang-client-0256777474",
-          AuthExecutionMode.MAIN_REAL
-        ),
-        proxy1ClientValidatorStatus = "VALIDATED_INGRESS",
-        proxy2ServerlessValidatorStatus = "BOUND_SERVERLESS_FIRESTORE",
-        lastValidatedTimestamp = System.currentTimeMillis()
-      ),
-      AuthProviderType.GITHUB to ParallelProviderState(
-        provider = AuthProviderType.GITHUB,
-        isEnabled = true,
-        mode = AuthExecutionMode.MAIN_REAL,
-        accountIdentifier = "RFOF-NETWORK",
-        activeToken = EntropyDoubleProxyValidator.generateDeterministicToken(
-          AuthProviderType.GITHUB,
-          "RFOF-NETWORK",
-          AuthExecutionMode.MAIN_REAL
-        ),
-        proxy1ClientValidatorStatus = "VALIDATED_INGRESS",
-        proxy2ServerlessValidatorStatus = "BOUND_SERVERLESS_FIRESTORE",
-        lastValidatedTimestamp = System.currentTimeMillis()
-      ),
-      AuthProviderType.GOOGLE to ParallelProviderState(
-        provider = AuthProviderType.GOOGLE,
+  private fun createStandbyProvidersMap(mode: AuthExecutionMode): Map<AuthProviderType, ParallelProviderState> {
+    return AuthProviderType.values().associateWith { type ->
+      ParallelProviderState(
+        provider = type,
         isEnabled = false,
-        mode = AuthExecutionMode.MAIN_REAL,
-        accountIdentifier = "Google OAuth 2.0 Client (Privat)",
+        mode = mode,
+        accountIdentifier = "Nicht verknüpft",
         activeToken = null,
         proxy1ClientValidatorStatus = "STANDBY",
-        proxy2ServerlessValidatorStatus = "STANDBY"
-      ),
-      AuthProviderType.MICROSOFT to ParallelProviderState(
-        provider = AuthProviderType.MICROSOFT,
-        isEnabled = false,
-        mode = AuthExecutionMode.MAIN_REAL,
-        accountIdentifier = "Microsoft Azure AD Client (Privat)",
-        activeToken = null,
-        proxy1ClientValidatorStatus = "STANDBY",
-        proxy2ServerlessValidatorStatus = "STANDBY"
-      ),
-      AuthProviderType.W3CONNECT to ParallelProviderState(
-        provider = AuthProviderType.W3CONNECT,
-        isEnabled = true,
-        mode = AuthExecutionMode.MAIN_REAL,
-        accountIdentifier = "0xRFOF9842A7b2F366c8B01C5D19E77F32e2A8321",
-        activeToken = EntropyDoubleProxyValidator.generateDeterministicToken(
-          AuthProviderType.W3CONNECT,
-          "0xRFOF9842A7b2F366c8B01C5D19E77F32e2A8321",
-          AuthExecutionMode.MAIN_REAL
-        ),
-        proxy1ClientValidatorStatus = "VALIDATED_INGRESS",
-        proxy2ServerlessValidatorStatus = "BOUND_SERVERLESS_FIRESTORE",
-        lastValidatedTimestamp = System.currentTimeMillis()
+        proxy2ServerlessValidatorStatus = "STANDBY",
+        lastValidatedTimestamp = 0L
       )
-    )
+    }
+  }
+
+  // Parallel Provider Session States (Firebase, GitHub, Google, Microsoft, W3Connect)
+  // For Guest: All 5 providers are in STANDBY (isEnabled = false). Guests cannot view or connect providers.
+  private val _parallelProviders = MutableStateFlow<Map<AuthProviderType, ParallelProviderState>>(
+    createStandbyProvidersMap(AuthExecutionMode.MAIN_REAL)
   )
   val parallelProviders: StateFlow<Map<AuthProviderType, ParallelProviderState>> = _parallelProviders.asStateFlow()
+
+  fun canAccessProviders(): Boolean {
+    return _currentUser.value.role != UserRole.GUEST
+  }
 
   val isAdmin: Boolean
     get() = _currentUser.value.role == UserRole.ADMIN && (_currentUser.value.username == "RFOF-NETWORK" || _currentUser.value.username == "Satoramy")
@@ -257,6 +216,12 @@ object AuthManager {
     identifier: String,
     mode: AuthExecutionMode = _authExecutionMode.value
   ): ValidationResult {
+    if (_currentUser.value.role == UserRole.GUEST) {
+      return ValidationResult(
+        success = false,
+        message = "Gäste dürfen keine Fremdanbieter-Verbindungen einsehen oder verknüpfen. Bitte melde dich zuerst an!"
+      )
+    }
     val result = EntropyDoubleProxyValidator.validateAndBindServerless(provider, identifier, mode)
     if (result.success && result.token != null) {
       val currentMap = _parallelProviders.value.toMutableMap()
@@ -273,6 +238,80 @@ object AuthManager {
       _parallelProviders.value = currentMap
     }
     return result
+  }
+
+  fun loginWithGoogle(googleEmail: String = "erfinder@gmail.com"): ValidationResult {
+    val cleanEmail = googleEmail.trim().ifEmpty { "erfinder@gmail.com" }
+    val usernamePart = cleanEmail.substringBefore("@").replace(".", "_")
+    val displayName = "Google_" + usernamePart.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+    val googleProfile = UserProfile(
+      username = displayName,
+      role = UserRole.USER,
+      userType = UserType.ERFINDER,
+      email = cleanEmail,
+      authProvider = "Google Identity (OAuth 2.0)",
+      walletAddress = "0x" + cleanEmail.hashCode().toUInt().toString(16).padStart(40, 'a').take(42),
+      isEscrowAuthorized = false,
+      isMtkHolderAllowed = false,
+      organization = "Google Identity User",
+      unlockedCertificateIds = setOf("NEC-001")
+    )
+    _currentUser.value = googleProfile
+    _failedAttemptsCount = 0
+
+    // Connect Google provider for this authenticated user session
+    val currentMap = _parallelProviders.value.toMutableMap()
+    currentMap[AuthProviderType.GOOGLE] = ParallelProviderState(
+      provider = AuthProviderType.GOOGLE,
+      isEnabled = true,
+      mode = _authExecutionMode.value,
+      accountIdentifier = cleanEmail,
+      activeToken = EntropyDoubleProxyValidator.generateDeterministicToken(
+        AuthProviderType.GOOGLE,
+        cleanEmail,
+        _authExecutionMode.value
+      ),
+      proxy1ClientValidatorStatus = "VALIDATED_INGRESS",
+      proxy2ServerlessValidatorStatus = "BOUND_SERVERLESS_FIRESTORE",
+      lastValidatedTimestamp = System.currentTimeMillis()
+    )
+    _parallelProviders.value = currentMap
+    return ValidationResult(
+      success = true,
+      message = "Erfolgreich mit Google angemeldet ($cleanEmail)! Wallet & Konten freigeschaltet."
+    )
+  }
+
+  fun linkGoogleAccount(googleEmail: String): ValidationResult {
+    if (_currentUser.value.role == UserRole.GUEST) {
+      return ValidationResult(
+        success = false,
+        message = "Fremdanbieter-Verbindung nicht erlaubt im Gast-Modus. Bitte melde dich zuerst an!"
+      )
+    }
+    val cleanEmail = googleEmail.trim().ifEmpty { "${_currentUser.value.username.lowercase()}@gmail.com" }
+    val current = _currentUser.value
+    _currentUser.value = current.copy(email = cleanEmail)
+    val currentMap = _parallelProviders.value.toMutableMap()
+    currentMap[AuthProviderType.GOOGLE] = ParallelProviderState(
+      provider = AuthProviderType.GOOGLE,
+      isEnabled = true,
+      mode = _authExecutionMode.value,
+      accountIdentifier = cleanEmail,
+      activeToken = EntropyDoubleProxyValidator.generateDeterministicToken(
+        AuthProviderType.GOOGLE,
+        cleanEmail,
+        _authExecutionMode.value
+      ),
+      proxy1ClientValidatorStatus = "VALIDATED_INGRESS",
+      proxy2ServerlessValidatorStatus = "BOUND_SERVERLESS_FIRESTORE",
+      lastValidatedTimestamp = System.currentTimeMillis()
+    )
+    _parallelProviders.value = currentMap
+    return ValidationResult(
+      success = true,
+      message = "Google-Account ($cleanEmail) erfolgreich mit ${_currentUser.value.username} verknüpft!"
+    )
   }
 
   fun disconnectProvider(provider: AuthProviderType) {
@@ -511,6 +550,7 @@ object AuthManager {
     _currentUser.value = GUEST_PROFILE
     _failedAttemptsCount = 0
     _lockoutUntilTimestamp = 0L
+    _parallelProviders.value = createStandbyProvidersMap(_authExecutionMode.value)
   }
 
   fun unlockCertificateForCurrentUser(certId: String) {

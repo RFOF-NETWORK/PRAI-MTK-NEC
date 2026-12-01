@@ -106,6 +106,45 @@ object RAppRepository {
       isFlagship = false,
       iconEmoji = "💎",
       author = "RFOF-NETWORK Escrow"
+    ),
+    SovereignApp(
+      id = "rapp-006",
+      name = "PRAI Autonomous AI Core & Repo-Coder",
+      packageName = "com.rfof.prai.ai.core",
+      versionName = "2.1",
+      versionCode = 21,
+      description = "Autonomer KI-Agent, Sub-Navigation, KI Chat Bot, direkte Repository-Codierung, QPPS-Kompilierung & automatisierte GitHub-Commits.",
+      category = "Artificial Intelligence & DevTools",
+      repositoryUrl = "https://github.com/RFOF-NETWORK/PRAI-MTK-NEC/tree/feature/add-banking-rapp",
+      releaseChannel = ReleaseChannel.DUAL_HYBRID,
+      supportedChannels = listOf(
+        ReleaseChannel.DUAL_HYBRID,
+        ReleaseChannel.SOVEREIGN_MAINNET,
+        ReleaseChannel.SOVEREIGN_TESTNET
+      ),
+      isInstalled = true,
+      isFlagship = true,
+      iconEmoji = "🤖",
+      author = "PRAI Autonomous Intelligence"
+    ),
+    SovereignApp(
+      id = "rapp-007",
+      name = "DAI BANKING DB (Fiat & Sparkasse DB)",
+      packageName = "com.rfof.dai.banking.db",
+      versionName = "1.5",
+      versionCode = 15,
+      description = "Souveränes Fiat-Banking, Deutsche Bank & Sparkassen DB Integration, IBAN-Validator (ISO 13616 Modulo 97), SEPA Instant Escrow & Multi-Währungs-Girokonto.",
+      category = "Fiat Banking & Notariat",
+      repositoryUrl = "https://github.com/RFOF-NETWORK/PRAI-MTK-NEC/tree/feature/add-banking-rapp",
+      releaseChannel = ReleaseChannel.DUAL_HYBRID,
+      supportedChannels = listOf(
+        ReleaseChannel.DUAL_HYBRID,
+        ReleaseChannel.SOVEREIGN_MAINNET
+      ),
+      isInstalled = true,
+      isFlagship = true,
+      iconEmoji = "🏦",
+      author = "RFOF-NETWORK & DAI Banking Engine"
     )
   )
 

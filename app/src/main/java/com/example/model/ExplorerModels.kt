@@ -34,5 +34,34 @@ data class BlockchainBlock(
   val txCount: Int,
   val sizeKb: Double,
   val reward: String,
-  val extensionLicenseHash: String = SovereignLicenseData.LICENSE_HASH
+  val extensionLicenseHash: String = SovereignLicenseData.LICENSE_HASH,
+  val isLocalUserBlock: Boolean = false,
+  val userOrigin: String = "Global Network"
 )
+
+enum class CertificateCoverageStatus(
+  val label: String,
+  val isCovered: Boolean,
+  val explanation: String
+) {
+  SATORAMY_SOVEREIGN(
+    label = "100% SOUVERÄNE DECKUNG BESTÄTIGT (§ 36 BeurkG) ✅",
+    isCovered = true,
+    explanation = "Unanfechtbare Urheber-Deckung der 28 Kategorien dauerhaft im Notariats-Tresor verankert."
+  ),
+  USER_BACKED(
+    label = "EIGENE DECKUNG NACH LOGIN HINTERLEGT ✅",
+    isCovered = true,
+    explanation = "Eigene Deckung nach Authentifizierung im Multi-Chain Treuhand-Speicher nachgewiesen."
+  ),
+  USER_PENDING(
+    label = "DECKUNGSNACHWEIS AUSSTEHEND (Eigene Deckung erforderlich) ⚠️",
+    isCovered = false,
+    explanation = "Eingeloggt, aber noch keine eigene Deckung in der Wallet hinterlegt. Bitte Guthaben einzahlen oder Escrow verknüpfen."
+  ),
+  SYSTEM_SAMPLE_GUEST(
+    label = "SYSTEM-SEITIGE URKUNDE (Muster / Nicht eingeloggt) ℹ️",
+    isCovered = false,
+    explanation = "Niemand eingeloggt oder Gast-Modus. Reine system-seitige Ansicht ohne persönliche Deckung."
+  )
+}

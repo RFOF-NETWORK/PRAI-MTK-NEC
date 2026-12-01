@@ -60,7 +60,7 @@ fun DocumentationScreen(
   val context = LocalContext.current
   val clipboard = LocalClipboardManager.current
   var selectedTab by remember { mutableStateOf(0) }
-  val tabs = listOf("User Repos & RPCs", "Alchemy 14 APIs", "SI/Binäre Byte-Matrix", "Trinität & Bonding Curve", "Souveräne Parität")
+  val tabs = listOf("Ökosystem & Matrizen", "User Repos & RPCs", "Alchemy 14 APIs", "SI/Binäre Byte-Matrix", "Trinität & Bonding Curve", "Souveräne Parität")
 
   val alchemyServices = remember {
     listOf(
@@ -225,35 +225,52 @@ fun DocumentationScreen(
         horizontalArrangement = Arrangement.spacedBy(6.dp)
       ) {
         Surface(
-          color = SignalBlue,
+          color = if (selectedTab == 0) UrkundeGold else Color.White,
           shape = RoundedCornerShape(20.dp),
+          border = BorderStroke(1.dp, if (selectedTab == 0) UrkundeGoldDark else Slate200),
           modifier = Modifier.clickable { selectedTab = 0 }
         ) {
-          Text("📖 Systemhandbuch & 14 APIs", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+          Text("🌐 Ökosystem & Matrizen", color = BlueprintNavy, fontSize = 11.sp, fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
         }
         Surface(
-          color = Color.White,
+          color = if (selectedTab == 1) SignalBlue else Color.White,
           shape = RoundedCornerShape(20.dp),
-          border = BorderStroke(1.dp, Slate200),
+          border = BorderStroke(1.dp, if (selectedTab == 1) SignalBlue else Slate200),
           modifier = Modifier.clickable { selectedTab = 1 }
         ) {
-          Text("🤖 PRAI Guardian & Axiome", color = BlueprintNavy, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+          Text("📖 User Repos & RPCs", color = if (selectedTab == 1) Color.White else BlueprintNavy, fontSize = 11.sp, fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
         }
         Surface(
-          color = Color.White,
+          color = if (selectedTab == 2) Color(0xFFA855F7) else Color.White,
           shape = RoundedCornerShape(20.dp),
-          border = BorderStroke(1.dp, Slate200),
+          border = BorderStroke(1.dp, if (selectedTab == 2) Color(0xFFA855F7) else Slate200),
           modifier = Modifier.clickable { selectedTab = 2 }
         ) {
-          Text("📜 Verfassungs-Artikel (§ 1-28)", color = BlueprintNavy, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+          Text("⚡ Alchemy 14 APIs", color = if (selectedTab == 2) Color.White else BlueprintNavy, fontSize = 11.sp, fontWeight = if (selectedTab == 2) FontWeight.Bold else FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
         }
         Surface(
-          color = Color.White,
+          color = if (selectedTab == 3) SignalGreen else Color.White,
           shape = RoundedCornerShape(20.dp),
-          border = BorderStroke(1.dp, Slate200),
+          border = BorderStroke(1.dp, if (selectedTab == 3) SignalGreen else Slate200),
           modifier = Modifier.clickable { selectedTab = 3 }
         ) {
-          Text("🛡️ Double-Proxy Sicherheits-Audit", color = BlueprintNavy, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+          Text("🔢 SI/Binäre Byte-Matrix", color = if (selectedTab == 3) Color.White else BlueprintNavy, fontSize = 11.sp, fontWeight = if (selectedTab == 3) FontWeight.Bold else FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+        }
+        Surface(
+          color = if (selectedTab == 4) UrkundeGold else Color.White,
+          shape = RoundedCornerShape(20.dp),
+          border = BorderStroke(1.dp, if (selectedTab == 4) UrkundeGoldDark else Slate200),
+          modifier = Modifier.clickable { selectedTab = 4 }
+        ) {
+          Text("🛡️ Trinität & Bonding Curve", color = BlueprintNavy, fontSize = 11.sp, fontWeight = if (selectedTab == 4) FontWeight.Bold else FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+        }
+        Surface(
+          color = if (selectedTab == 5) Color(0xFF0F766E) else Color.White,
+          shape = RoundedCornerShape(20.dp),
+          border = BorderStroke(1.dp, if (selectedTab == 5) Color(0xFF0F766E) else Slate200),
+          modifier = Modifier.clickable { selectedTab = 5 }
+        ) {
+          Text("⚖️ Souveräne Parität", color = if (selectedTab == 5) Color.White else BlueprintNavy, fontSize = 11.sp, fontWeight = if (selectedTab == 5) FontWeight.Bold else FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
         }
       }
     }
@@ -291,7 +308,19 @@ fun DocumentationScreen(
     // Tab Contents
     when (selectedTab) {
       0 -> {
-        // Tab 0: Benutzer Repositories, eigene RPCs & Multi-Chain (ETH, BTC, TON, ZON, EVM)
+        // Tab 0: Ökosystem-Diagramm & Tabellen-Matrizen (Architektur, Rollen, Plattformen, Externe Identität, Verloren vs Wiederhergestellt, Gemini API)
+        item {
+          EcosystemMatrixDocSection(
+            onCopy = { snippet, label ->
+              clipboard.setText(AnnotatedString(snippet))
+              Toast.makeText(context, "$label kopiert!", Toast.LENGTH_SHORT).show()
+            }
+          )
+        }
+      }
+
+      1 -> {
+        // Tab 1: Benutzer Repositories, eigene RPCs & Multi-Chain (ETH, BTC, TON, ZON, EVM)
         item {
           UserInfrastructureDocSection(
             onCopy = { snippet, label ->
@@ -302,8 +331,8 @@ fun DocumentationScreen(
         }
       }
 
-      1 -> {
-        // Alchemy 14 Services
+      2 -> {
+        // Tab 2: Alchemy 14 Services
         item {
           Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -332,8 +361,8 @@ fun DocumentationScreen(
         }
       }
 
-      2 -> {
-        // Symmetrical SI & Binary Byte Table
+      3 -> {
+        // Tab 3: Symmetrical SI & Binary Byte Table
         item {
           Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -427,15 +456,15 @@ fun DocumentationScreen(
         }
       }
 
-      3 -> {
-        // Trinität & Bonding Curve
+      4 -> {
+        // Tab 4: Trinität & Bonding Curve
         item {
           TrinitaryAndBondingDocSection()
         }
       }
 
-      4 -> {
-        // Souveräne Parität
+      5 -> {
+        // Tab 5: Souveräne Parität
         item {
           SovereignParityDocSection()
         }

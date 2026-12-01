@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,6 +49,9 @@ fun WalletScreen(
   val context = LocalContext.current
   val clipboardManager = LocalClipboardManager.current
   val currentUser by AuthManager.currentUser.collectAsState()
+  val isWalletCreated by WalletRepository.isWalletCreated.collectAsState()
+  val isPhraseLocked by WalletRepository.isPhraseLocked.collectAsState()
+  val hasProtectionPassword by WalletRepository.hasPhraseProtectionPassword.collectAsState()
   val assets by WalletRepository.assets.collectAsState()
   val escrowState by WalletRepository.escrowState.collectAsState()
   val stakingStates by WalletRepository.stakingStates.collectAsState()
@@ -71,6 +75,7 @@ fun WalletScreen(
   var showDepositDialog by remember { mutableStateOf(false) }
   var showWithdrawDialog by remember { mutableStateOf(false) }
   var showSwapDialog by remember { mutableStateOf(false) }
+  var showPhrasePasswordDialog by remember { mutableStateOf(false) }
   var activeChainForAction by remember { mutableStateOf(CryptoChain.ETH) }
 
   val totalUsdValue = remember(assets) {
@@ -98,6 +103,20 @@ fun WalletScreen(
         Text("Treuhand- und Wallet-Zugriff gesperrt", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = BlueprintNavy)
         Text("Einsicht in Treugeber-Bestände ist ausschließlich nach Authentifizierung gestattet.", style = MaterialTheme.typography.bodySmall, color = Color.Gray, textAlign = TextAlign.Center)
       }
+    }
+    return
+  }
+
+  if (!isWalletCreated) {
+    WalletCreationView(
+      currentUser = currentUser,
+      onOpenPasswordManager = { showPhrasePasswordDialog = true },
+      modifier = modifier
+    )
+    if (showPhrasePasswordDialog) {
+      com.example.ui.components.ManagePhrasePasswordDialog(
+        onDismiss = { showPhrasePasswordDialog = false }
+      )
     }
     return
   }
@@ -184,7 +203,60 @@ fun WalletScreen(
           )
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Quick Phrase Protection Status & Password Action
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0x1AFFFFFF), RoundedCornerShape(6.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+              imageVector = if (isPhraseLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+              contentDescription = null,
+              tint = if (isPhraseLocked) UrkundeGold else SignalGreen,
+              modifier = Modifier.size(14.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+              text = if (isPhraseLocked) "12-Wort Phrasen: GESPERRT (Passwort-Schutz)" else "12-Wort Phrasen: ENTSPERRT",
+              fontSize = 10.sp,
+              color = if (isPhraseLocked) UrkundeGold else SignalGreen,
+              fontWeight = FontWeight.Bold
+            )
+          }
+
+          Surface(
+            color = if (isPhraseLocked) UrkundeGold else SignalGreen,
+            shape = RoundedCornerShape(4.dp),
+            modifier = Modifier.clickable { showPhrasePasswordDialog = true }
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Icon(
+                Icons.Default.Key,
+                contentDescription = null,
+                tint = if (isPhraseLocked) BlueprintNavy else Color.White,
+                modifier = Modifier.size(11.dp)
+              )
+              Spacer(modifier = Modifier.width(4.dp))
+              Text(
+                text = if (isPhraseLocked) "Entsperren / Passwort" else "Passwort ändern",
+                color = if (isPhraseLocked) BlueprintNavy else Color.White,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold
+              )
+            }
+          }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
 
         // Quick Action Buttons (Deposit, Withdraw, Swap, Explorer)
         // Quick Action Buttons & Top Subnav Mesh (Send, Receive, Swap, Explorer, Treasury Admin)
@@ -323,6 +395,9 @@ fun WalletScreen(
       6 -> com.example.ui.components.MultiChainExplorerTabContent()
       7 -> KeyManagementTabContent(
         seedPhrase = WalletRepository.getSeedPhrase(),
+        isPhraseLocked = isPhraseLocked,
+        hasProtectionPassword = hasProtectionPassword,
+        onOpenPasswordManager = { showPhrasePasswordDialog = true },
         onCopy = {
           clipboardManager.setText(AnnotatedString(it))
           Toast.makeText(context, "Seed-Phrase kopiert", Toast.LENGTH_SHORT).show()
@@ -332,6 +407,13 @@ fun WalletScreen(
   }
 
   // --- MODALS ---
+
+  // Phrase Password Management Dialog
+  if (showPhrasePasswordDialog) {
+    com.example.ui.components.ManagePhrasePasswordDialog(
+      onDismiss = { showPhrasePasswordDialog = false }
+    )
+  }
 
   // Deposit Dialog
   if (showDepositDialog) {
@@ -527,6 +609,15 @@ private fun AssetCard(
             color = TextMuted,
             fontSize = 11.sp
           )
+          if (asset.address.isNotBlank()) {
+            Text(
+              text = "Adr: ${if (asset.address.length > 20) "${asset.address.take(10)}...${asset.address.takeLast(6)}" else asset.address}",
+              fontSize = 9.sp,
+              fontFamily = FontFamily.Monospace,
+              color = SignalBlue,
+              maxLines = 1
+            )
+          }
         }
       }
 
@@ -1010,11 +1101,14 @@ private fun StakingCard(
 @Composable
 private fun KeyManagementTabContent(
   seedPhrase: List<String>,
+  isPhraseLocked: Boolean,
+  hasProtectionPassword: Boolean,
+  onOpenPasswordManager: () -> Unit,
   onCopy: (String) -> Unit
 ) {
-  var isMasked by remember { mutableStateOf(true) }
   var passphraseInput by remember { mutableStateOf("") }
   var encryptedBackupString by remember { mutableStateOf<String?>(null) }
+  val context = LocalContext.current
 
   LazyColumn(
     modifier = Modifier
@@ -1022,6 +1116,98 @@ private fun KeyManagementTabContent(
       .padding(14.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp)
   ) {
+    // 1. Phrasen-Sperrstatus & Schnellaktion
+    item {
+      Card(
+        colors = CardDefaults.cardColors(containerColor = if (isPhraseLocked) UrkundeGoldBg else SignalGreenLight),
+        border = BorderStroke(1.dp, if (isPhraseLocked) UrkundeGold else SignalGreen),
+        shape = RoundedCornerShape(10.dp)
+      ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+          ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Icon(
+                imageVector = if (isPhraseLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+                contentDescription = null,
+                tint = if (isPhraseLocked) UrkundeGoldDark else SignalGreen,
+                modifier = Modifier.size(18.dp)
+              )
+              Spacer(modifier = Modifier.width(6.dp))
+              Text(
+                text = if (isPhraseLocked) "PHRASEN GESPERRT (PASSWORT-SCHUTZ)" else "PHRASEN ENTSPERRT",
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                color = if (isPhraseLocked) UrkundeGoldDark else SignalGreen
+              )
+            }
+
+            Surface(
+              color = if (hasProtectionPassword) BlueprintNavy else Color(0xFFDC2626),
+              shape = RoundedCornerShape(4.dp)
+            ) {
+              Text(
+                text = if (hasProtectionPassword) "Passwort vergeben" else "Kein Passwort",
+                color = Color.White,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+              )
+            }
+          }
+
+          Text(
+            text = if (isPhraseLocked)
+              "Deine 12-Wort Recovery Seedphrase ist mit deinem Schutzpasswort gesperrt und vor unbefugtem Zugriff geschützt."
+            else
+              "Die Phrasen sind aktuell im Klartext einsehbar. Du kannst dein Passwort jederzeit bearbeiten oder die Phrasen sofort wieder sperren.",
+            fontSize = 11.sp,
+            color = BlueprintNavy,
+            lineHeight = 15.sp
+          )
+
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+          ) {
+            Button(
+              onClick = onOpenPasswordManager,
+              colors = ButtonDefaults.buttonColors(containerColor = BlueprintNavy),
+              shape = RoundedCornerShape(6.dp),
+              modifier = Modifier.weight(1f)
+            ) {
+              Icon(Icons.Default.Key, contentDescription = null, modifier = Modifier.size(14.dp))
+              Spacer(modifier = Modifier.width(4.dp))
+              Text(
+                text = if (isPhraseLocked) "Entsperren / Passwort" else "Passwort bearbeiten",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+              )
+            }
+
+            if (!isPhraseLocked) {
+              OutlinedButton(
+                onClick = {
+                  WalletRepository.lockSeedPhrase()
+                  Toast.makeText(context, "Phrasen wurden gesperrt", Toast.LENGTH_SHORT).show()
+                },
+                shape = RoundedCornerShape(6.dp),
+                modifier = Modifier.weight(1f)
+              ) {
+                Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(14.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Jetzt sperren", fontSize = 11.sp)
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 2. Seed Phrase Grid
     item {
       Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -1040,12 +1226,12 @@ private fun KeyManagementTabContent(
               fontWeight = FontWeight.Bold,
               color = BlueprintNavy
             )
-            IconButton(onClick = { isMasked = !isMasked }) {
-              Icon(
-                imageVector = if (isMasked) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                contentDescription = "Maskieren"
-              )
-            }
+            Text(
+              text = if (isPhraseLocked) "🔒 Maskiert" else "🔓 Sichtbar",
+              fontSize = 10.sp,
+              fontWeight = FontWeight.Bold,
+              color = if (isPhraseLocked) UrkundeGoldDark else SignalGreen
+            )
           }
 
           Spacer(modifier = Modifier.height(8.dp))
@@ -1066,7 +1252,7 @@ private fun KeyManagementTabContent(
               ) {
                 for (j in 0 until 3) {
                   val index = i * 3 + j
-                  val word = if (isMasked) "••••••" else seedPhrase.getOrElse(index) { "" }
+                  val word = if (isPhraseLocked) "••••••" else seedPhrase.getOrElse(index) { "" }
                   Surface(
                     color = Color.White,
                     shape = RoundedCornerShape(4.dp),
@@ -1088,20 +1274,33 @@ private fun KeyManagementTabContent(
 
           Spacer(modifier = Modifier.height(10.dp))
 
-          Button(
-            onClick = { onCopy(seedPhrase.joinToString(" ")) },
-            colors = ButtonDefaults.buttonColors(containerColor = BlueprintNavy),
-            shape = RoundedCornerShape(8.dp),
-            modifier = Modifier.fillMaxWidth()
-          ) {
-            Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text("Seed-Phrase in Zwischenablage kopieren", fontSize = 11.sp)
+          if (!isPhraseLocked) {
+            Button(
+              onClick = { onCopy(seedPhrase.joinToString(" ")) },
+              colors = ButtonDefaults.buttonColors(containerColor = BlueprintNavy),
+              shape = RoundedCornerShape(8.dp),
+              modifier = Modifier.fillMaxWidth()
+            ) {
+              Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+              Spacer(modifier = Modifier.width(6.dp))
+              Text("Seed-Phrase in Zwischenablage kopieren", fontSize = 11.sp)
+            }
+          } else {
+            OutlinedButton(
+              onClick = onOpenPasswordManager,
+              shape = RoundedCornerShape(8.dp),
+              modifier = Modifier.fillMaxWidth()
+            ) {
+              Icon(Icons.Default.LockOpen, contentDescription = null, modifier = Modifier.size(14.dp))
+              Spacer(modifier = Modifier.width(6.dp))
+              Text("Passwort eingeben, um Wörter freizuschalten", fontSize = 11.sp)
+            }
           }
         }
       }
     }
 
+    // 3. Backup Card
     item {
       Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -1182,7 +1381,7 @@ private fun DepositDialog(
   var selectedChain by remember { mutableStateOf(initialChain) }
   var depositAmount by remember { mutableStateOf("0.5") }
   val clipboardManager = LocalClipboardManager.current
-  val dummyAddress = "0x71C2B04E5F931aC2388C89284De15f458B43a890"
+  val targetDepositAddress = com.example.data.WalletRepository.getAddressForChain(selectedChain)
 
   Dialog(onDismissRequest = onDismiss) {
     Surface(
@@ -1237,7 +1436,7 @@ private fun DepositDialog(
             Text("Empfangsadresse (${selectedChain.symbol}):", fontSize = 10.sp, color = TextMuted)
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-              text = dummyAddress,
+              text = targetDepositAddress,
               fontSize = 11.sp,
               fontWeight = FontWeight.Bold,
               color = BlueprintNavy,
@@ -1246,7 +1445,9 @@ private fun DepositDialog(
             )
             Spacer(modifier = Modifier.height(4.dp))
             TextButton(
-              onClick = { clipboardManager.setText(AnnotatedString(dummyAddress)) },
+              onClick = {
+                clipboardManager.setText(AnnotatedString(targetDepositAddress))
+              },
               contentPadding = PaddingValues(0.dp)
             ) {
               Text("Adresse kopieren", fontSize = 10.sp, color = SignalBlue)
@@ -1362,6 +1563,32 @@ private fun WithdrawDialog(
           modifier = Modifier.fillMaxWidth(),
           singleLine = true
         )
+
+        val currentUser = com.example.auth.AuthManager.currentUser.value
+        val isSatoramyOrAdmin = com.example.auth.AuthManager.isAdmin || currentUser.username.equals("Satoramy", ignoreCase = true)
+        if (isSatoramyOrAdmin) {
+          Spacer(modifier = Modifier.height(4.dp))
+          Text("Schnell-Auswahl verifizierte Adressen:", fontSize = 9.sp, color = TextMuted)
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+          ) {
+            AssistChip(
+              onClick = { targetAddress = com.example.data.WalletRepository.SATORAMY_METAMASK_BTC },
+              label = { Text("MetaMask BTC", fontSize = 8.sp) }
+            )
+            AssistChip(
+              onClick = { targetAddress = com.example.data.WalletRepository.SATORAMY_METAMASK_ETH },
+              label = { Text("MetaMask ETH", fontSize = 8.sp) }
+            )
+            AssistChip(
+              onClick = { targetAddress = com.example.data.WalletRepository.SATORAMY_KEEPER_TON },
+              label = { Text("Keeper TON", fontSize = 8.sp) }
+            )
+          }
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -1533,3 +1760,311 @@ private fun SwapDialog(
     }
   }
 }
+
+// -------------------------------------------------------------
+// WALLET CREATION VIEW (FÜR STANDARD-NUTZER BEI 0 WERTEN / 0 INTERAKTIONEN)
+// -------------------------------------------------------------
+@Composable
+private fun WalletCreationView(
+  currentUser: com.example.auth.UserProfile,
+  onOpenPasswordManager: () -> Unit,
+  modifier: Modifier = Modifier
+) {
+  val context = LocalContext.current
+  var passwordInput by remember { mutableStateOf("") }
+  var confirmPasswordInput by remember { mutableStateOf("") }
+  var showImportField by remember { mutableStateOf(false) }
+  var importWordsInput by remember { mutableStateOf("") }
+  var errorMessage by remember { mutableStateOf<String?>(null) }
+
+  Column(
+    modifier = modifier
+      .fillMaxSize()
+      .background(BackgroundLight)
+      .testTag("wallet_screen_not_created")
+  ) {
+    // Top Hero Card
+    Surface(
+      color = BlueprintNavy,
+      modifier = Modifier.fillMaxWidth()
+    ) {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 16.dp, vertical = 14.dp)
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Column {
+            Text(
+              text = "TREUGEBER MULTI-CHAIN WALLET",
+              style = MaterialTheme.typography.labelSmall,
+              color = Color(0xFF94A3B8),
+              fontWeight = FontWeight.Bold,
+              letterSpacing = 1.sp
+            )
+            Text(
+              text = currentUser.username,
+              style = MaterialTheme.typography.titleMedium,
+              color = Color.White,
+              fontWeight = FontWeight.Black
+            )
+          }
+
+          Surface(
+            color = SignalBlueLight,
+            shape = RoundedCornerShape(4.dp)
+          ) {
+            Text(
+              text = "NUTZER (USER)",
+              color = SignalBlue,
+              fontWeight = FontWeight.Bold,
+              fontSize = 10.sp,
+              modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+            )
+          }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+          text = "0,00 €",
+          style = MaterialTheme.typography.headlineMedium,
+          color = Color.White,
+          fontWeight = FontWeight.Black
+        )
+
+        Text(
+          text = "Status: 0 Werte • 0 Interaktionen bei Beginn • Wallet muss noch erstellt werden",
+          style = MaterialTheme.typography.bodySmall,
+          color = Color(0xFFCBD5E1),
+          fontSize = 11.sp
+        )
+      }
+    }
+
+    LazyColumn(
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+      item {
+        Card(
+          colors = CardDefaults.cardColors(containerColor = Color.White),
+          border = BorderStroke(1.5.dp, BlueprintBorder),
+          shape = RoundedCornerShape(12.dp)
+        ) {
+          Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+          ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Surface(
+                color = SignalBlueLight,
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.size(40.dp)
+              ) {
+                Box(contentAlignment = Alignment.Center) {
+                  Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = SignalBlue, modifier = Modifier.size(24.dp))
+                }
+              }
+              Spacer(modifier = Modifier.width(12.dp))
+              Column {
+                Text(
+                  text = "Wallet muss noch erstellt werden",
+                  style = MaterialTheme.typography.titleMedium,
+                  fontWeight = FontWeight.Bold,
+                  color = BlueprintNavy
+                )
+                Text(
+                  text = "RFOF-Network: Kein Admin-Zugriff, Standard-User Status",
+                  fontSize = 11.sp,
+                  color = TextSecondary
+                )
+              }
+            }
+
+            HorizontalDivider()
+
+            Text(
+              text = "Als Standard-Nutzer startest du mit 0 Werten und 0 Interaktionen im System. Um Transaktionen empfangen oder versenden zu können, erstelle jetzt dein persönliches Multi-Chain Wallet (BTC, ETH, TON, ZON).",
+              fontSize = 12.sp,
+              color = BlueprintNavy,
+              lineHeight = 16.sp
+            )
+
+            if (errorMessage != null) {
+              Surface(
+                color = Color(0xFFFEF2F2),
+                shape = RoundedCornerShape(6.dp),
+                border = BorderStroke(1.dp, Color(0xFFFCA5A5)),
+                modifier = Modifier.fillMaxWidth()
+              ) {
+                Text(
+                  text = errorMessage!!,
+                  color = Color(0xFFB91C1C),
+                  fontSize = 11.sp,
+                  modifier = Modifier.padding(8.dp)
+                )
+              }
+            }
+
+            if (!showImportField) {
+              Text(
+                text = "🔐 Passwort zum Sperren & Schützen der 12-Wort Recovery Phrasen festlegen:",
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                color = BlueprintNavy
+              )
+
+              OutlinedTextField(
+                value = passwordInput,
+                onValueChange = {
+                  passwordInput = it
+                  errorMessage = null
+                },
+                label = { Text("Phrasen-Schutzpasswort (mind. 4 Zeichen)", fontSize = 11.sp) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+              )
+
+              OutlinedTextField(
+                value = confirmPasswordInput,
+                onValueChange = {
+                  confirmPasswordInput = it
+                  errorMessage = null
+                },
+                label = { Text("Passwort wiederholen", fontSize = 11.sp) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+              )
+
+              Spacer(modifier = Modifier.height(6.dp))
+
+              Button(
+                onClick = {
+                  if (passwordInput.isNotBlank() && passwordInput.length < 4) {
+                    errorMessage = "Das Passwort muss mindestens 4 Zeichen lang sein."
+                    return@Button
+                  }
+                  if (passwordInput != confirmPasswordInput) {
+                    errorMessage = "Die Passwörter stimmen nicht überein."
+                    return@Button
+                  }
+                  val res = WalletRepository.createWalletForCurrentUser(passwordInput.ifBlank { null })
+                  if (res.success) {
+                    Toast.makeText(context, res.message, Toast.LENGTH_SHORT).show()
+                  } else {
+                    errorMessage = res.message
+                  }
+                },
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .testTag("create_wallet_button"),
+                colors = ButtonDefaults.buttonColors(containerColor = SignalBlue),
+                shape = RoundedCornerShape(8.dp)
+              ) {
+                Icon(Icons.Default.AddCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("✨ Neues Multi-Chain Wallet erstellen", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+              }
+
+              OutlinedButton(
+                onClick = { showImportField = true },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(8.dp)
+              ) {
+                Text("Vorhandene 12 Wörter importieren", fontSize = 11.sp)
+              }
+            } else {
+              Text(
+                text = "Bestehende 12 Wörter eingeben (getrennt durch Leerzeichen):",
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                color = BlueprintNavy
+              )
+
+              OutlinedTextField(
+                value = importWordsInput,
+                onValueChange = {
+                  importWordsInput = it
+                  errorMessage = null
+                },
+                label = { Text("12 Wörter eingeben...", fontSize = 11.sp) },
+                modifier = Modifier.fillMaxWidth(),
+                maxLines = 3
+              )
+
+              OutlinedTextField(
+                value = passwordInput,
+                onValueChange = { passwordInput = it },
+                label = { Text("Optional: Schutzpasswort festlegen", fontSize = 11.sp) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+              )
+
+              Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                  onClick = {
+                    val words = importWordsInput.trim().split("\\s+".toRegex())
+                    if (words.size != 12) {
+                      errorMessage = "Bitte genau 12 Wörter eingeben (aktuell: ${words.size})."
+                      return@Button
+                    }
+                    val res = WalletRepository.importSeedPhraseForCurrentUser(words, passwordInput.ifBlank { null })
+                    if (res.success) {
+                      Toast.makeText(context, res.message, Toast.LENGTH_SHORT).show()
+                    } else {
+                      errorMessage = res.message
+                    }
+                  },
+                  modifier = Modifier.weight(1f),
+                  colors = ButtonDefaults.buttonColors(containerColor = SignalGreen),
+                  shape = RoundedCornerShape(8.dp)
+                ) {
+                  Text("Importieren", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+
+                OutlinedButton(
+                  onClick = { showImportField = false },
+                  modifier = Modifier.weight(1f),
+                  shape = RoundedCornerShape(8.dp)
+                ) {
+                  Text("Zurück", fontSize = 12.sp)
+                }
+              }
+            }
+          }
+        }
+      }
+
+      item {
+        Card(
+          colors = CardDefaults.cardColors(containerColor = Color.White),
+          border = BorderStroke(1.dp, BlueprintBorder),
+          shape = RoundedCornerShape(10.dp)
+        ) {
+          Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+              text = "ℹ️ SOUVERÄNE ARCHITEKTUR-INFORMATION",
+              style = MaterialTheme.typography.labelSmall,
+              fontWeight = FontWeight.Bold,
+              color = BlueprintNavy
+            )
+            Text(
+              text = "• Admin-Rechte auf dem RFOF-NETWORK sind strikt für Satoramy / RFOF-NETWORK reserviert.\n• Alle anderen Accounts haben Nutzer-Status (0 Werte, 0 Transaktionen bei Beginn).\n• Sobald du eingeloggt bist, kannst du das Schutzpasswort für deine Phrasen jederzeit erstellen und bearbeiten.",
+              fontSize = 11.sp,
+              color = TextSecondary,
+              lineHeight = 15.sp
+            )
+          }
+        }
+      }
+    }
+  }
+}
+

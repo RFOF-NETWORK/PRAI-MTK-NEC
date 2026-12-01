@@ -22,6 +22,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.auth.AuthManager
+import com.example.auth.UserRole
 import com.example.data.CategoriesRepository
 import com.example.data.LayersData
 import com.example.ui.components.GlobalFeedbackLoopBanner
@@ -47,6 +49,8 @@ fun DashboardScreen(
   onOpenAuth: () -> Unit = {},
   modifier: Modifier = Modifier
 ) {
+  val currentUser by AuthManager.currentUser.collectAsState()
+  val isGuest = currentUser.role == UserRole.GUEST
   var sc1Hinweg by remember { mutableStateOf(true) }
   var sc2Hinweg by remember { mutableStateOf(true) }
   var sc3Hinweg by remember { mutableStateOf(true) }
@@ -73,29 +77,58 @@ fun DashboardScreen(
         ) {
           Text("📊 Live-Übersicht", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
         }
-        Surface(
-          color = Color.White,
-          shape = RoundedCornerShape(20.dp),
-          border = BorderStroke(1.dp, Slate200),
-          modifier = Modifier.clickable { onNavigateToWallet() }
-        ) {
-          Text("↗️ Währung Versenden", color = BlueprintNavy, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
-        }
-        Surface(
-          color = Color.White,
-          shape = RoundedCornerShape(20.dp),
-          border = BorderStroke(1.dp, Slate200),
-          modifier = Modifier.clickable { onNavigateToWallet() }
-        ) {
-          Text("↙️ Währung Empfangen", color = BlueprintNavy, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
-        }
-        Surface(
-          color = Color.White,
-          shape = RoundedCornerShape(20.dp),
-          border = BorderStroke(1.dp, Slate200),
-          modifier = Modifier.clickable { onOpenTrading() }
-        ) {
-          Text("⚡ DEX Swap", color = BlueprintNavy, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+        if (!isGuest) {
+          Surface(
+            color = Color.White,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, Slate200),
+            modifier = Modifier.clickable { onNavigateToWallet() }
+          ) {
+            Text("↗️ Währung Versenden", color = BlueprintNavy, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+          }
+          Surface(
+            color = Color.White,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, Slate200),
+            modifier = Modifier.clickable { onNavigateToWallet() }
+          ) {
+            Text("↙️ Währung Empfangen", color = BlueprintNavy, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+          }
+          Surface(
+            color = Color.White,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, Slate200),
+            modifier = Modifier.clickable { onOpenTrading() }
+          ) {
+            Text("⚡ DEX Swap", color = BlueprintNavy, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+          }
+          if (currentUser.role == UserRole.ADMIN) {
+            Surface(
+              color = UrkundeGoldBg,
+              shape = RoundedCornerShape(20.dp),
+              border = BorderStroke(1.dp, UrkundeGold),
+              modifier = Modifier.clickable { onNavigateToWallet() }
+            ) {
+              Text("🏛️ Sovereign Treasury", color = UrkundeGoldDark, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+            }
+          }
+        } else {
+          Surface(
+            color = Color.White,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, Slate200),
+            modifier = Modifier.clickable { onNavigateToCategories() }
+          ) {
+            Text("📁 28 Kategorien", color = BlueprintNavy, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+          }
+          Surface(
+            color = Color.White,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, Slate200),
+            modifier = Modifier.clickable { onNavigateToArenas() }
+          ) {
+            Text("🎯 8 Arenen", color = BlueprintNavy, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+          }
         }
         Surface(
           color = Color.White,
@@ -104,6 +137,14 @@ fun DashboardScreen(
           modifier = Modifier.clickable { onNavigateToRAppCenter() }
         ) {
           Text("🏬 rApp Center", color = BlueprintNavy, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+        }
+        Surface(
+          color = Color.White,
+          shape = RoundedCornerShape(20.dp),
+          border = BorderStroke(1.dp, Slate200),
+          modifier = Modifier.clickable { onNavigateToExplorer() }
+        ) {
+          Text("📜 Explorer", color = BlueprintNavy, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
         }
       }
     }
@@ -349,41 +390,43 @@ fun DashboardScreen(
       Spacer(modifier = Modifier.height(14.dp))
     }
 
-    // Web3 & Escrow Hub + Blockchain & NEC Explorer Cards
+    // Web3 & Escrow Hub + Blockchain & NEC Explorer Cards (Wallet strictly hidden for Guest)
     item {
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
       ) {
-        Card(
-          modifier = Modifier
-            .weight(1f)
-            .clickable { onNavigateToWallet() }
-            .testTag("dashboard_web3_wallet_card"),
-          colors = CardDefaults.cardColors(containerColor = BlueprintNavy),
-          shape = RoundedCornerShape(10.dp)
-        ) {
-          Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically
-            ) {
-              Box(
-                modifier = Modifier
-                  .size(30.dp)
-                  .background(UrkundeGoldBg, CircleShape),
-                contentAlignment = Alignment.Center
+        if (!isGuest) {
+          Card(
+            modifier = Modifier
+              .weight(1f)
+              .clickable { onNavigateToWallet() }
+              .testTag("dashboard_web3_wallet_card"),
+            colors = CardDefaults.cardColors(containerColor = BlueprintNavy),
+            shape = RoundedCornerShape(10.dp)
+          ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
               ) {
-                Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = UrkundeGoldDark, modifier = Modifier.size(16.dp))
+                Box(
+                  modifier = Modifier
+                    .size(30.dp)
+                    .background(UrkundeGoldBg, CircleShape),
+                  contentAlignment = Alignment.Center
+                ) {
+                  Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = UrkundeGoldDark, modifier = Modifier.size(16.dp))
+                }
+                Surface(color = Color(0xFF1E293B), shape = RoundedCornerShape(4.dp)) {
+                  Text("W3CONNECT", fontSize = 8.sp, color = UrkundeGold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
+                }
               }
-              Surface(color = Color(0xFF1E293B), shape = RoundedCornerShape(4.dp)) {
-                Text("W3CONNECT", fontSize = 8.sp, color = UrkundeGold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
-              }
+              Spacer(modifier = Modifier.height(8.dp))
+              Text("Treuhand & Wallet", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+              Text("BTC • ETH • TON • MTK", color = Color(0xFF94A3B8), fontSize = 10.sp)
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Treuhand & Wallet", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Text("BTC • ETH • TON • MTK", color = Color(0xFF94A3B8), fontSize = 10.sp)
           }
         }
 
@@ -419,6 +462,41 @@ fun DashboardScreen(
             Text("Urkunden & Nachweise", color = TextMuted, fontSize = 10.sp)
           }
         }
+
+        if (isGuest) {
+          Card(
+            modifier = Modifier
+              .weight(1f)
+              .clickable { onNavigateToRAppCenter() }
+              .testTag("dashboard_guest_rapp_card"),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            border = BorderStroke(1.dp, BlueprintBorder),
+            shape = RoundedCornerShape(10.dp)
+          ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+              ) {
+                Box(
+                  modifier = Modifier
+                    .size(30.dp)
+                    .background(UrkundeGoldBg, CircleShape),
+                  contentAlignment = Alignment.Center
+                ) {
+                  Icon(Icons.Default.Storefront, contentDescription = null, tint = UrkundeGoldDark, modifier = Modifier.size(16.dp))
+                }
+                Surface(color = SignalBlueLight, shape = RoundedCornerShape(4.dp)) {
+                  Text("STORE", fontSize = 8.sp, color = SignalBlue, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
+                }
+              }
+              Spacer(modifier = Modifier.height(8.dp))
+              Text("rApp Center", color = BlueprintNavy, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+              Text("Dezentrale Module", color = TextMuted, fontSize = 10.sp)
+            }
+          }
+        }
       }
 
       Spacer(modifier = Modifier.height(8.dp))
@@ -427,15 +505,17 @@ fun DashboardScreen(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
       ) {
-        OutlinedButton(
-          onClick = onOpenTrading,
-          modifier = Modifier.weight(1f),
-          shape = RoundedCornerShape(8.dp),
-          contentPadding = PaddingValues(vertical = 6.dp, horizontal = 8.dp)
-        ) {
-          Icon(Icons.Default.SwapHoriz, contentDescription = null, tint = SignalBlue, modifier = Modifier.size(16.dp))
-          Spacer(modifier = Modifier.width(4.dp))
-          Text("Trading / Swap", fontSize = 11.sp, color = SignalBlue, fontWeight = FontWeight.Bold)
+        if (!isGuest) {
+          OutlinedButton(
+            onClick = onOpenTrading,
+            modifier = Modifier.weight(1f),
+            shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(vertical = 6.dp, horizontal = 8.dp)
+          ) {
+            Icon(Icons.Default.SwapHoriz, contentDescription = null, tint = SignalBlue, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(4.dp))
+            Text("Trading / Swap", fontSize = 11.sp, color = SignalBlue, fontWeight = FontWeight.Bold)
+          }
         }
 
         OutlinedButton(
@@ -447,6 +527,19 @@ fun DashboardScreen(
           Icon(Icons.Default.Folder, contentDescription = null, tint = UrkundeGoldDark, modifier = Modifier.size(16.dp))
           Spacer(modifier = Modifier.width(4.dp))
           Text("Code-Repos (©/GbR)", fontSize = 11.sp, color = BlueprintNavy, fontWeight = FontWeight.Bold)
+        }
+
+        if (isGuest) {
+          OutlinedButton(
+            onClick = onNavigateToCategories,
+            modifier = Modifier.weight(1f),
+            shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(vertical = 6.dp, horizontal = 8.dp)
+          ) {
+            Icon(Icons.Default.Category, contentDescription = null, tint = SignalBlue, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(4.dp))
+            Text("28 Kategorien", fontSize = 11.sp, color = SignalBlue, fontWeight = FontWeight.Bold)
+          }
         }
       }
 
