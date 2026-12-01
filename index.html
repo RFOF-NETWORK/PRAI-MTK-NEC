@@ -2364,6 +2364,22 @@ PARITÄT:           Android APK v8.0 & Web App 100% SYNCHRON
       showToast("Erfolgreich autorisiert: Willkommen zurück, " + currentUser.username + "!");
     }
 
+    // TGRAM and PRAI-MTK-NEC share the rfof-network.github.io origin, so the TGRAM owner session
+    // (ton_proof of the wallet behind satoramy-on.ton) is readable here and re-checked by the TGRAM server.
+    const TGRAM_WALLET_API = "https://tgram-tau.vercel.app/api/profile";
+    async function adoptTgramOwnerSession() {
+      const session = localStorage.getItem('tgram_owner_session');
+      if (!session) return;
+      try {
+        const r = await fetch(TGRAM_WALLET_API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'wallet_session', session }) });
+        const j = await r.json();
+        if (!j.ok) return localStorage.removeItem('tgram_owner_session');
+        if (j.role !== 'owner' || (currentUser.username === 'Satoramy' && currentUser.authProvider === 'TON Wallet')) return;
+        applyAuthenticatedSession({ username: 'Satoramy', role: 'ADMIN', userType: 'ERFINDER', authProvider: 'TON Wallet' });
+      } catch (e) {}
+    }
+    window.addEventListener('load', adoptTgramOwnerSession);
+
     function submitRegistration() {
       const u = (document.getElementById('auth-reg-username').value || "").trim();
       const p = (document.getElementById('auth-reg-password').value || "").trim();
