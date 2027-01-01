@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PRAI rApp Center (Sovereign AppStore) — RFOF-NETWORK</title>
+  <style>
+    :root {
+      --navy-main: #1E293B;
+      --navy-deep: #0F172A;
+      --slate-50: #F8FAFC;
+      --slate-200: #E2E8F0;
+      --slate-500: #64748B;
+      --text-muted: #94A3B8;
+      --accent: #38BDF8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--slate-50);
+      color: var(--navy-main);
+      font-size: 14px;
+      line-height: 1.55;
+      padding: 16px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid var(--slate-200);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card-navy { background: var(--navy-deep); border-color: var(--navy-deep); }
+    .card-navy h1 { color: #fff; }
+    h1 { font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+    h2 { font-size: 14px; font-weight: 800; margin: 10px 0 6px; }
+    .muted { color: var(--text-muted); font-size: 11px; }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--slate-200);
+    }
+    .row:last-child { border-bottom: none; }
+    .row .name { flex: 1; min-width: 0; }
+    .row .name b { font-size: 13px; }
+    .row .name .desc { color: var(--text-muted); font-size: 11px; display: block; }
+    .badge {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--slate-200);
+      color: var(--slate-500);
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .btn-outline {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--navy-main);
+      background: #fff;
+      border: 1px solid var(--navy-main);
+      border-radius: 6px;
+      padding: 3px 10px;
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .btn-outline:hover { background: var(--slate-50); }
+    .btn-outline.muted { color: var(--text-muted); border-color: var(--slate-200); }
+    .err { color: #B91C1C; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card card-navy">
+    <h1>rApp Center (Sovereign AppStore)</h1>
+    <p class="muted">PRAI / MTK / NEC &middot; liest dieselbe vereinte Registry wie Zentrum und TGRAM &mdash; gleiche rApps, gleiche Menge, gleiche Reihenfolge.</p>
+  </div>
+  <div class="card">
+    <h2>Alle rApps</h2>
+    <div id="rapp-list"><p class="muted">L&auml;dt &hellip;</p></div>
+  </div>
+  <div class="card">
+    <p class="muted">
+      Jede rApp ist dApp (Web Mini App) und APK in einem; ein leeres APK-Feld hei&szlig;t
+      &bdquo;APK folgt&ldquo;. Quelle der Liste:
+      <a href="https://rfof-network.github.io/rfof-mining-blockchain/web/apps/rapp-registry.json">rapp-registry.json</a>
+    </p>
+  </div>
+  <script>
+    (function () {
+      var REGISTRY_URL = 'https://rfof-network.github.io/rfof-mining-blockchain/web/apps/rapp-registry.json';
+      var list = document.getElementById('rapp-list');
+
+      function safeUrl(u) {
+        return typeof u === 'string' && /^https?:\/\//i.test(u) ? u : '';
+      }
+
+      fetch(REGISTRY_URL, { cache: 'no-cache' })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .then(function (data) {
+          list.innerHTML = '';
+          for (var i = 0; i < (data.apps || []).length; i++) {
+            var app = data.apps[i];
+            var row = document.createElement('div');
+            row.className = 'row';
+            var name = document.createElement('span');
+            name.className = 'name';
+            var b = document.createElement('b');
+            b.textContent = app.name + (app.builtIn ? '' : '');
+            name.appendChild(b);
+            if (app.desc) {
+              var d = document.createElement('span');
+              d.className = 'desc';
+              d.textContent = app.desc;
+              name.appendChild(d);
+            }
+            row.appendChild(name);
+            var web = safeUrl(app.url);
+            if (web) {
+              var open = document.createElement('a');
+              open.className = 'btn-outline';
+              open.href = web;
+              open.target = '_blank';
+              open.rel = 'noopener noreferrer';
+              open.textContent = 'Web';
+              row.appendChild(open);
+            } else {
+              var bad = document.createElement('span');
+              bad.className = 'btn-outline muted';
+              bad.textContent = 'Web (ungueltige URL)';
+              row.appendChild(bad);
+            }
+            var apk = safeUrl(app.apk);
+            if (apk) {
+              var apkA = document.createElement('a');
+              apkA.className = 'btn-outline';
+              apkA.href = apk;
+              apkA.target = '_blank';
+              apkA.rel = 'noopener noreferrer';
+              apkA.textContent = 'APK';
+              row.appendChild(apkA);
+            } else {
+              var apkS = document.createElement('span');
+              apkS.className = 'btn-outline muted';
+              apkS.textContent = 'APK folgt';
+              row.appendChild(apkS);
+            }
+            list.appendChild(row);
+          }
+          if (!list.children.length) {
+            list.innerHTML = '<p class="err">Registry leer.</p>';
+          }
+        })
+        .catch(function (e) {
+          list.innerHTML = '<p class="err">Registry nicht erreichbar (' + e.message + '). Spaeter erneut versuchen.</p>';
+        });
+    })();
+  </script>
+</body>
+</html>
